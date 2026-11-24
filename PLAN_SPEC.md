@@ -7,11 +7,105 @@ Tags:
 - `[B]`: comes from the app brief (`BRIEF.md`), not the PDF.
 - `[Dnn]`: a gap I filled. See `DECISIONS.md`.
 
-The PDF is the source of truth for training content. If this file and the PDF disagree, the PDF wins and this file is wrong.
+The PDF was the source of truth for training content until 2026-11-24, when you changed the plan to push only. §0 is the current plan; for everything §0 doesn't touch, the PDF still wins over this file.
+- `[Pnn]`: a choice made for the push-only plan. See `DECISIONS.md`.
 
 ---
 
-## 1. Goals (p.1–2)
+## 0. Current plan: push only (since 2026-11-24) [P01–P12]
+
+You changed the plan: all push, no pull, easier and harder sessions, two abs-focused days. This section is the plan the app runs. The sections after it are the original PDF extraction: rules they describe still apply to every line that is still here (handstand, planche, 90°, archer, HSPU, dips, pseudo planche, L-sit, deloads, tests, recovery), and where they conflict with this section, this section wins. Sections marked **(v1)** are replaced.
+
+### 0.1 The week
+
+| Day | Session | Level | Main work | Time (app estimate) |
+|---|---|---|---|---|
+| 1 | Push A (intensity) | Hard | Handstand, planche holds, 90° singles, archer HSPU, pseudo planche | ~66 min |
+| 2 | Abs A (loaded first) | Abs | Dragon flag, weighted sit-up, hanging leg raise, windshield wipers | ~22 min |
+| 3 | Off or tricking | Rest | Optional 5 min easy handstand practice; GTG if on | 0 to 5 min |
+| 4 | Push B (volume) | Hard | Handstand max, planche leans, HSPU volume, 90° holds and negatives, dips | ~57 min |
+| 5 | Abs B (reps first) | Abs | Leg raise, windshield wipers, weighted sit-up, dragon flag | ~22 min |
+| 6 | Push C (skill) | Easy | Handstand practice, light planche, easy HSPU, L-sit compression | ~43 min |
+| 7 | Off | Rest | Full rest | 0 |
+
+Weekly exposures: handstand 3 (+ optional Day 3), straight-arm planche 3 (Days 1, 4, 6), HSPU family 3 (archer Day 1, volume Day 4, easy Day 6), abs lines 2 each, L-sit 1. Push days warm up with §4 (10 min); abs days with the abs warm-up [P08]: cat-cow 60 s, dead bug 60 s, glute bridge 45 s, easy hollow hold 30 s, side plank 30 s each side, relaxed dead hang 45 s.
+
+### 0.2 Sessions, week 1
+
+**Day 1: Push A (hard)**
+
+| # | Line | Week 1 | Rest | RIR | Rule |
+|---|---|---|---|---|---|
+| 1 | `handstand` | 4 x 35 s | 90 s | n/a | H1 |
+| 2 | `plancheOneLeg` | 6 x 3 s per leg | 2 min | n/a | P1 |
+| 3 | `plancheAdvTuck` (→ half-straddle + band straddle at P-SW) | 3 x 8 s | 2 min | n/a | P2 |
+| 4 | `pushup90` | EMOM 6 x 1 | rest of minute | n/a | N1 |
+| 5 | `archer` | 4 x 2 per side | 3 min | 1–3 | A1 |
+| 6 | `pseudoPlanche` | 3 x 8 | 90 s | 2 | PP1 |
+
+**Day 2: Abs A** and **Day 5: Abs B** (same lines, Day 5 in the order leg raise, wipers, sit-up, dragon flag)
+
+| # | Line | Week 1 | Rest | RIR | Rule |
+|---|---|---|---|---|---|
+| 1 | `dragonFlag` | 3 x 5 | 90 s | 1 | AB1 |
+| 2 | `weightedSitup` | +5 kg 3 x 8 | 60 s | 0–1 | AB2 |
+| 3 | `legRaise` | 3 x 10 | 60 s | 0–1 | AB3 |
+| 4 | `windshieldWiper` | 2 x 8 per side | 60 s | 0–1 | AB4 |
+
+**Day 4: Push B (hard)**
+
+| # | Line | Week 1 | Rest | RIR | Rule |
+|---|---|---|---|---|---|
+| 1 | `handstandMax` | max attempt | 2 min | n/a | H1-max |
+| 2 | `handstand` | 3 x 35 s | 90 s | n/a | H1 |
+| 3 | `plancheLean` | 3 x 20 s | 90 s | n/a | PL |
+| 4 | `hspuB1` / `hspuB2` / `hspuB3` | 5 x 6 | 2 min | 2–3, then 2 | S1 / S2 / S3 |
+| 5 | `hold90` | 4 x 5 s | 2 min | n/a | N2 |
+| 6 | `negative90` | 3 x 1, 5 s down | 2 min | n/a | N3 |
+| 7 | `dips` | 3 x 12 | 90 s | 2 | DP1 |
+
+**Day 6: Push C (easy)**
+
+| # | Line | Week 1 | Rest | RIR | Rule |
+|---|---|---|---|---|---|
+| 1 | `handstandPractice` | 10 min | 90 s | n/a | none |
+| 1b | `chestToWall` | 2 x 60 s, only while the last max ended at the shoulders | 90 s | n/a | D31 |
+| 2 | `plancheLight` | 5 x 3 s per leg (or adv tuck) | 2 min | n/a | D32 |
+| 3 | `hspuEasy` | 3 x 4 | 90 s | 4+ | ES |
+| 4 | `lSit` | 4 x 10 s | 60 s | n/a | D41 |
+
+### 0.3 New and changed rules
+
+| Rule | Line | Start | On success | Top / end | At top | Source |
+|---|---|---|---|---|---|---|
+| PL | Planche lean | 3 x 20 s | +2 s per set | 3 x 30 s | "Lean further", back to 3 x 20 s | P03 |
+| DP1 | Straight bar dips, then weighted dips | 3 x 12 | DP | 3 x 15 → weighted dips +5 kg 3 x 8 → 3 x 12 | + plate increment, back to 3 x 8 | P03 |
+| ES | Easy HSPU | 3 x round(0.4 × latest HSPU test) | fixed, no rating | n/a | n/a | P03 |
+| AB1 | Dragon flag | 3 x 5 | DP; calibrating (P06) | 3 x 8 → slow (4 s down) 3 x 5 → 3 x 8 → slow at +3 kg 3 x 5 → 3 x 8 | hold | P04 |
+| AB2 | Weighted sit-up | +5 kg 3 x 8 | DP; calibrating: Easy adds a plate | 3 x 12 | + plate increment, back to 3 x 8 | P04 |
+| AB3 | Hanging leg raise | 3 x 10 | DP; calibrating | 3 x 15 → +3 kg 3 x 10 → 3 x 20 → slow at +3 kg 3 x 10 → 3 x 15 | hold; load never above 3 kg | P05 |
+| AB4 | Windshield wiper | lying 2 x 8 per side | DP; calibrating | 2 x 12 → hanging 2 x 4 → 2 x 8 per side | hold | P04 |
+
+Calibration [P06]: until a session on the line is rated Right or Hard, a clean session rated Easy jumps ahead (a plate for sit-ups, the next stage for the others).
+
+### 0.4 Deload and test weeks [P07]
+
+| Day | Weeks 8, 16, 24 | Inserted early deload |
+|---|---|---|
+| 1 | Push A, deload | Push A, deload |
+| 2 | Abs A, as normal | Abs A, as normal |
+| 4 | Test: push (handstand max, 90° max, archer L then R, HSPU AMRAP) | Push B, deload |
+| 5 | Abs B, as normal | Abs B, as normal |
+| 6 | Test: planche (half-straddle if unlocked, one-leg L, one-leg R, adv tuck), then handstand practice and L-sit | Push C, deload |
+
+### 0.5 Goals, GTG, old logs
+- Goals: HSPU, 90° push-up, archer HSPU, handstand, planche, abs (§1 rows for front lever, flag, muscle-up and no-transition muscle-up are gone).
+- GTG: optional, wall HSPU only, Day 3 only, never in deload or test weeks [P09].
+- Sessions logged before the change stay as they were; see P10.
+
+---
+
+## 1. Goals (p.1–2) (front lever, flag, muscle-up and no-transition muscle-up rows: v1)
 
 | id | Skill | Week 0 test | Target | Priority | Realistic by week 24 | App metric |
 |---|---|---|---|---|---|---|
@@ -81,7 +175,7 @@ The PDF is the source of truth for training content. If this file and the PDF di
 
 ## 3. Calendar structure
 
-### 3.1 The 7-day cycle (p.3–4)
+### 3.1 The 7-day cycle (p.3–4) (v1, replaced by §0.1)
 "Train 5 days per 7-day cycle: 4 full sessions plus 1 short skill session. Run it by day numbers (1 to 7), not weekdays, so a missed day shifts the cycle instead of breaking it."
 
 | Day | Session | Main work | Time |
@@ -94,7 +188,7 @@ The PDF is the source of truth for training content. If this file and the PDF di
 | 6 | Skill (short) | Handstand practice, light planche, flag on straight bar, abs C | ~30 min |
 | 7 | Off | Full rest | 0 |
 
-### 3.2 Weekly exposures per skill (p.4)
+### 3.2 Weekly exposures per skill (p.4) (v1, replaced by §0.1)
 The engine tests check these against every normal loading week:
 - Handstand: 3 to 4 (Day 1, Day 4, Day 6, plus optional Day 3).
 - Planche: 3 (Day 1 heavy, Day 4 bent-arm carryover through the 90 degree work, Day 6 light).
@@ -190,7 +284,7 @@ Note: in this table, straddle lever, half-straddle planche and +10 kg MU appear 
 
 ---
 
-## 6. Sessions: Block 1, week 1 numbers (p.4–7)
+## 6. Sessions: Block 1, week 1 numbers (p.4–7) (v1, replaced by §0.2)
 
 "These are the Block 1, week 1 numbers. The progression rules in the next section say how each line changes. Every session starts with the 10 min warm-up." Rule ids point to §7.4.
 
@@ -300,7 +394,7 @@ Hard blocks progression. For abs (RIR 0–1), "Right" means near failure. The ra
 | FIXED | No progression. |
 | Hold at top | When a line reaches the end of what the PDF specifies, it repeats its top numbers. [D13] |
 
-### 7.4 Per-line rules
+### 7.4 Per-line rules (pull, flag and old abs rows: v1; new rules in §0.3)
 
 | Rule | Line | Start | On success | Top / end | At top | Source |
 |---|---|---|---|---|---|---|
@@ -341,7 +435,7 @@ Hard blocks progression. For abs (RIR 0–1), "Right" means near failure. The ra
 | G4 | Flag on straight bar | 5 attempts | none. "Attempts only… improves with practice, not with effort." | n/a | n/a | p.9 |
 | G-bal | Flag balance sets | n/a | "If you only flag on one side, add 1 to 2 sets on the other side for shoulder balance." [D34] | n/a | n/a | p.9 |
 
-### 7.5 Block-dependent methods (p.7, p.9, p.10)
+### 7.5 Block-dependent methods (p.7, p.9, p.10) (muscle-up row: v1)
 
 | Line | Block 1 (wk 1–7) | Block 2 (wk 9–15) | Block 3 (wk 17–23) |
 |---|---|---|---|
@@ -357,7 +451,7 @@ The PDF explains the HSPU math: "a set of 6 on an 11-rep max is ~55% of max. As 
 - Front lever: one-leg 4 x 15 s → straddle 4 x 6 s, up to 4 x 12 s. (p.8)
 - Abs variations: §10.
 
-### 7.7 Unlock: no-transition muscle-up (p.9)
+### 7.7 Unlock: no-transition muscle-up (p.9) (v1, removed)
 "When to start attempts (rough rule of thumb): 3 clean explosive pull-ups to the lower chest or waist, and +10 kg muscle-ups for 3 clean reps. Then do 3 attempts at the start of Day 2, before everything else."
 
 The engine's version [D36]:
@@ -366,7 +460,7 @@ The engine's version [D36]:
 - Once both have happened (in any sessions), the attempts unlock for good.
 - Today then shows "No-transition attempts unlocked".
 
-### 7.8 Projection: Block 1 if every session succeeds
+### 7.8 Projection: Block 1 if every session succeeds (v1; push rows still hold, planche leans and abs in the tests)
 This is the fastest the engine can move. Real logs will be slower. Read this table to judge the pace.
 
 | Line | W1 | W2 | W3 | W4 | W5 | W6 | W7 |
@@ -401,7 +495,7 @@ Earliest possible no-transition unlock: week 5 (+10 kg 4x3), if the high pulls r
   - Same reps, seconds and loads. RIR 4 is shown.
   - Removed: the Day 4 handstand max, NT MU attempts, the HSPU top set, the MU AMRAP.
   - No effort rating and no progression, except abs.
-- Scheduled deload weeks 8, 16, 24 [B] [D44]:
+- Scheduled deload weeks 8, 16, 24 [B] [D44] (v1, replaced by §0.4):
 
 | Day | Content |
 |---|---|
@@ -418,7 +512,7 @@ Earliest possible no-transition unlock: week 5 (+10 kg 4x3), if the high pulls r
 
 ---
 
-## 9. Test protocol (weeks 8, 16, 24) (p.10)
+## 9. Test protocol (weeks 8, 16, 24) (p.10) (pull and flag tests: v1; current test days in §0.4)
 - "Test on 3 separate days inside the deload week: push, pull, then planche and flag."
 - "Same time of day, same surface, full warm-up, film every attempt." Today shows this on test days.
 - "Count only reps that pass the Rep standards."
@@ -439,7 +533,7 @@ They don't reset other lines.
 
 ---
 
-## 10. Abs routine (hypertrophy) (p.11)
+## 10. Abs routine (hypertrophy) (p.11) (v1, replaced by §0.2 and §0.3; the L-sit line stays)
 "Abs grow like any muscle, from load and sets close to failure, not from long hollow holds. The target is 10 to 14 hard sets per week across 3 sessions, at 6 to 15 reps, RIR 0 to 1."
 
 | Session | id | Exercise | Sets x reps | Load or level | Rest | Progression |
@@ -460,7 +554,7 @@ Rules (p.11):
 
 ---
 
-## 11. GTG (optional, no alarms) (p.12–13)
+## 11. GTG (optional, no alarms) (p.12–13) (now HSPU only, Day 3 only: §0.5)
 - Off by default [B]. "GTG is optional. It gives a real but modest boost to muscle-up and HSPU reps, and skipping it costs you little."
 - Days: Day 3 and Day 6 only.
 - Moves: muscle-ups (3 reps per set) and wall HSPU (4 reps per set), both ~40% of max. The engine uses round(0.4 × latest test max): 0.4 × 7 → 3 and 0.4 × 11 → 4 for week 0 [D54].

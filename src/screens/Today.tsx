@@ -7,8 +7,10 @@ import { describeTarget } from '../engine/describe';
 import type { Gtg } from '../engine/index';
 import { latestTest, week0Points } from '../engine/results';
 import type { SessionOptions } from '../engine/rules';
-import { DAYS } from '../plan/sessions';
+import { weekPreview, type WeekDayPreview } from '../engine/week';
+import { DAYS, LEVEL_LABEL, type DayLevel } from '../plan/sessions';
 import { GOALS } from '../plan/targets';
+import { warmupSeconds } from '../plan/warmup';
 import { Header } from '../ui/Header';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
@@ -36,88 +38,228 @@ export function Today({
   const cloudAlert = cv.hasToken && !cv.busy && (cv.status === 'fewer' || cv.status === 'auth' || cv.status === 'setup');
   const training = w.status === 'due' && cur.kind !== 'off' && today.prescription.lines.length > 0;
   const tomorrow = `Day ${cur.pos.day}, ${cur.kind === 'off' ? 'rest day' : DAYS[cur.pos.day]!.name}`;
+  const pc = ctx.view === 'pc';
+
+  const alerts = (today.alerts.length > 0 || cloudAlert) && (
+    <div className={pc ? 'pc-alerts stack' : 'stack'} style={pc ? undefined : { marginTop: 16 }}>
+      {cloudAlert && <CloudBanner ctx={ctx} />}
+      <Alerts ctx={ctx} onCheckIn={setCheckIn} />
+    </div>
+  );
+
+  // The big card: what today is, and the START button when there is a session.
+  let hero: ReactNode;
+  let list: ReactNode = null;
+  let gtg: ReactNode = today.gtg ? <GtgChecklist ctx={ctx} gtg={today.gtg} /> : null;
+  if (w.status === 'cycleComplete') {
+    hero = <CycleDone ctx={ctx} />;
+    gtg = null;
+  } else if (w.status === 'notStarted') {
+    hero = (
+      <Hero
+        ctx={ctx}
+        orb={
+          <div className="orb orb-quiet">
+            <Icon name="calendar" size={46} />
+          </div>
+        }
+        title={`Starts ${formatDate(w.availableFrom)}`}
+        foot="Day 1 is Push A. Here is what it looks like."
+      />
+    );
+    list = <SessionList ctx={ctx} options={options} setOptions={setOptions} />;
+  } else if (w.status === 'doneToday') {
+    hero = (
+      <Hero
+        ctx={ctx}
+        orb={
+          <div className="orb orb-done">
+            <Icon name="check" size={58} strokeWidth={2.6} />
+          </div>
+        }
+        title="Done for today"
+        foot={`Tomorrow: ${tomorrow}. One cycle day per date, never double up.`}
+      />
+    );
+  } else if (cur.kind === 'off') {
+    hero = (
+      <Hero
+        ctx={ctx}
+        orb={
+          <div className="orb orb-quiet">
+            <Icon name="moon" size={48} />
+          </div>
+        }
+        title="Rest day"
+        foot={cur.pos.day === 3 ? 'Off or tricking. Max-effort tricking fits best today or on Day 7.' : 'Full rest. It still counts for your streak.'}
+      >
+        {cur.pos.day === 3 && (
+          <button className="btn btn-block" style={{ marginTop: 16 }} onClick={onExtra}>
+            Optional: 5 min easy handstand practice
+          </button>
+        )}
+      </Hero>
+    );
+  } else {
+    const warm = Math.round(warmupSeconds(today.prescription.warmup) / 60);
+    hero = (
+      <Hero
+        ctx={ctx}
+        title={today.prescription.title}
+        orb={
+          <button className="orb orb-go" onClick={onStart} aria-label="Start session">
+            <Icon name="play" size={30} />
+            <span>START</span>
+          </button>
+        }
+        foot={warm ? `Starts with the ${warm} min warm-up.` : undefined}
+        chips
+      />
+    );
+    list = <SessionList ctx={ctx} options={options} setOptions={setOptions} />;
+  }
+
+  const sheet = checkIn !== null && <CheckInSheet ctx={ctx} weekSeq={checkIn} onClose={() => setCheckIn(null)} />;
+
+  if (pc) {
+    return (
+      <div className="screen">
+        <Header eyebrow={formatLongDate(today.date)} title="Today" />
+        {alerts}
+        <div className="pc-grid today-grid">
+          <div className="pc-col">
+            {hero}
+            {gtg}
+          </div>
+          <div className="pc-col">{list ?? <NextUp ctx={ctx} />}</div>
+        </div>
+        <WeekPlan ctx={ctx} />
+        {sheet}
+      </div>
+    );
+  }
 
   return (
     <div className="screen">
       <Header eyebrow={formatLongDate(today.date)} title="Today" onSettings={ctx.openSettings} />
       <StreakCard ctx={ctx} training={training} />
       <WeekStrip ctx={ctx} />
+      {alerts}
+      {hero}
+      {list}
+      {gtg}
+      {sheet}
+    </div>
+  );
+}
 
-      {(today.alerts.length > 0 || cloudAlert) && (
-        <div className="stack" style={{ marginTop: 16 }}>
-          {cloudAlert && <CloudBanner ctx={ctx} />}
-          <Alerts ctx={ctx} onCheckIn={setCheckIn} />
+/** Hard, easy or abs, for today's chip [P03]. Deload and test days carry their own label. */
+function levelOfToday(ctx: AppCtx): { level: DayLevel; label: string } | null {
+  const cur = ctx.today.walk.current;
+  if (cur.kind !== 'training') return null;
+  const level = DAYS[cur.pos.day]!.level;
+  return { level, label: LEVEL_LABEL[level] };
+}
+
+/** PC view: the whole week, every day with its numbers [P12]. */
+function WeekPlan({ ctx }: { ctx: AppCtx }) {
+  const days = weekPreview(ctx.today, ctx.input);
+  return (
+    <section className="section">
+      <div className="section-head">
+        <h2>This week</h2>
+        <span className="small muted">Later days show their numbers as of today</span>
+      </div>
+      <div className="week-plan">
+        {days.map((d) => (
+          <WeekCard key={d.key} d={d} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const STATE_LABEL: Record<WeekDayPreview['state'], string> = {
+  done: 'Done',
+  today: 'Today',
+  next: 'Next',
+  upcoming: '',
+  skipped: 'Missed',
+};
+
+const shortTitle = (t: string) => t.replace(/ \(.*\)$/, '');
+
+function WeekCard({ d }: { d: WeekDayPreview }) {
+  const chip = d.legacy
+    ? 'Old plan'
+    : d.kind === 'deload'
+      ? 'Deload'
+      : d.kind === 'testPush' || d.kind === 'testPlanche'
+        ? 'Test'
+        : LEVEL_LABEL[d.level];
+  return (
+    <div className={`week-card is-${d.state} level-${d.level}`}>
+      <div className="week-card-head">
+        <span className="eyebrow">Day {d.day}</span>
+        {STATE_LABEL[d.state] && (
+          <span className={`week-state is-${d.state}`}>
+            {d.state === 'done' && <Icon name="check" size={13} strokeWidth={3} />}
+            {STATE_LABEL[d.state]}
+          </span>
+        )}
+      </div>
+      <div className="week-card-name">{d.kind === 'off' ? 'Rest' : shortTitle(d.title)}</div>
+      <span className={`chip small-chip level-${d.level}`}>{chip}</span>
+      {d.lines.length > 0 ? (
+        <ul className="week-lines">
+          {d.lines.map((l, i) => (
+            <li key={i}>
+              <span>{l.name}</span>
+              {l.what && <span className="num muted">{l.what}</span>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="small muted week-rest">{d.day === 3 ? 'Off or tricking' : 'Full rest'}</p>
+      )}
+      {d.minutes > 0 && (
+        <div className="week-min small muted">
+          <Icon name="clock" size={13} strokeWidth={2.2} /> ~{d.minutes} min
         </div>
       )}
-
-      {w.status === 'cycleComplete' ? (
-        <CycleDone ctx={ctx} />
-      ) : w.status === 'notStarted' ? (
-        <>
-          <Hero
-            ctx={ctx}
-            orb={
-              <div className="orb orb-quiet">
-                <Icon name="calendar" size={46} />
-              </div>
-            }
-            title={`Starts ${formatDate(w.availableFrom)}`}
-            foot="Day 1 is Push A. Here is what it looks like."
-          />
-          <SessionList ctx={ctx} options={options} setOptions={setOptions} />
-        </>
-      ) : w.status === 'doneToday' ? (
-        <Hero
-          ctx={ctx}
-          orb={
-            <div className="orb orb-done">
-              <Icon name="check" size={58} strokeWidth={2.6} />
-            </div>
-          }
-          title="Done for today"
-          foot={`Tomorrow: ${tomorrow}. One cycle day per date, never double up.`}
-        />
-      ) : cur.kind === 'off' ? (
-        <>
-          <Hero
-            ctx={ctx}
-            orb={
-              <div className="orb orb-quiet">
-                <Icon name="moon" size={48} />
-              </div>
-            }
-            title="Rest day"
-            foot={cur.pos.day === 3 ? 'Off or tricking. Max-effort tricking fits best today or on Day 7.' : 'Full rest. It still counts for your streak.'}
-          >
-            {cur.pos.day === 3 && (
-              <button className="btn btn-block" style={{ marginTop: 16 }} onClick={onExtra}>
-                Optional: 5 min easy handstand practice
-              </button>
-            )}
-          </Hero>
-          {today.gtg && <GtgChecklist ctx={ctx} gtg={today.gtg} />}
-        </>
-      ) : (
-        <>
-          <Hero
-            ctx={ctx}
-            title={today.prescription.title}
-            orb={
-              <button className="orb orb-go" onClick={onStart} aria-label="Start session">
-                <Icon name="play" size={30} />
-                <span>START</span>
-              </button>
-            }
-            foot={today.prescription.warmup ? 'Starts with the 10 min warm-up.' : undefined}
-            chips
-          />
-          <SessionList ctx={ctx} options={options} setOptions={setOptions} />
-          {today.gtg && <GtgChecklist ctx={ctx} gtg={today.gtg} />}
-        </>
-      )}
-
-      {checkIn !== null && <CheckInSheet ctx={ctx} weekSeq={checkIn} onClose={() => setCheckIn(null)} />}
     </div>
+  );
+}
+
+/** PC view, when today has no session: what the next training day holds. */
+function NextUp({ ctx }: { ctx: AppCtx }) {
+  const next = weekPreview(ctx.today, ctx.input).find((d) => d.state !== 'done' && d.state !== 'skipped' && d.lines.length > 0);
+  if (!next) {
+    return (
+      <div className="card empty">
+        <Icon name="moon" size={30} />
+        <p>Nothing left to train this week. The next week starts after Day 7.</p>
+      </div>
+    );
+  }
+  return (
+    <section className="section next-up">
+      <div className="section-head">
+        <h2>
+          Next: Day {next.day}, {shortTitle(next.title)}
+        </h2>
+        <span className="small muted">~{next.minutes} min</span>
+      </div>
+      <ol className="card ex-list">
+        {next.lines.map((l, i) => (
+          <li key={i} className="ex">
+            <span className="ex-n num">{i + 1}</span>
+            <span className="ex-name">{l.name}</span>
+            <span className="ex-what num">{l.what}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -187,6 +329,7 @@ function Hero({
   const isTest = cur.kind.startsWith('test');
   const label =
     cur.weekKind === 'insertedDeload' ? 'Extra deload week' : isTest ? 'Test week' : cur.weekKind === 'deloadTest' ? 'Deload week' : null;
+  const level = levelOfToday(ctx);
   return (
     <section className="hero">
       <div className="eyebrow">{positionShort(cur)}</div>
@@ -194,6 +337,7 @@ function Hero({
       {chips && (
         <div className="chips">
           {label && <span className={`chip ${isTest ? 'test' : 'deload'}`}>{label}</span>}
+          {level && <span className={`chip level-${level.level}`}>{level.label}</span>}
           <span className="chip">
             <Icon name="clock" size={15} strokeWidth={2.2} />~{today.estimatedMinutes} min
           </span>
@@ -233,14 +377,14 @@ function SessionList({ ctx, options, setOptions }: { ctx: AppCtx; options: Sessi
         </div>
       )}
       <ol className="card ex-list">
-        {p.warmup && (
+        {p.warmup.length > 0 && (
           <li className="ex warm">
             <span className="ex-n">
               <Icon name="bolt" size={15} strokeWidth={2.2} />
             </span>
             <span className="ex-name">
               Warm-up
-              <div className="small muted">10 min, guided</div>
+              <div className="small muted">{Math.round(warmupSeconds(p.warmup) / 60)} min, guided</div>
             </span>
           </li>
         )}
@@ -299,7 +443,7 @@ function CloudBanner({ ctx }: { ctx: AppCtx }) {
 function Alerts({ ctx, onCheckIn }: { ctx: AppCtx; onCheckIn: (weekSeq: number) => void }) {
   const { now, today } = ctx;
   const exportText = useExportText(today.alerts.some((a) => a.kind === 'backup'), ctx.data);
-  const dismiss = (what: 'deload' | 'longBreak' | 'unlock' | 'backup' | 'checkIn') => ctx.addEvent({ type: 'dismiss', at: now, what });
+  const dismiss = (what: 'deload' | 'longBreak' | 'backup' | 'checkIn') => ctx.addEvent({ type: 'dismiss', at: now, what });
   return (
     <>
       {today.alerts.map((a) => {
@@ -332,16 +476,6 @@ function Alerts({ ctx, onCheckIn }: { ctx: AppCtx; onCheckIn: (weekSeq: number) 
                   ['Restart at 80%', () => void ctx.addEvent({ type: 'restart80', at: now })],
                   ['No', () => void dismiss('longBreak')],
                 ]}
-              />
-            );
-          case 'unlock':
-            return (
-              <Banner
-                key={a.kind}
-                tone="good"
-                title="No-transition attempts unlocked"
-                text="3 attempts now open Day 2, before everything else."
-                actions={[['OK', () => void dismiss('unlock')]]}
               />
             );
           case 'backup':
@@ -398,21 +532,15 @@ function GtgChecklist({ ctx, gtg }: { ctx: AppCtx; gtg: Gtg }) {
     await saveGtg(date, next);
     await ctx.refresh();
   };
-  const cols = gtg.muReps !== null ? '40px 1fr 1fr' : '40px 1fr';
   return (
     <div className="card stack" style={{ marginTop: 24 }}>
       <div>
-        <strong>GTG</strong>
+        <strong>GTG: wall HSPU</strong>
         <div className="small muted">No timers, no alarms. Attach each set to something you already do. A missed set doesn't matter.</div>
       </div>
       {ticks.map((r, i) => (
-        <div key={i} className="gtg-row" style={{ gridTemplateColumns: cols }}>
+        <div key={i} className="gtg-row" style={{ gridTemplateColumns: '40px 1fr' }}>
           <span className="muted num">{i + 1}</span>
-          {gtg.muReps !== null && (
-            <button className={`btn ${r[0] ? 'on' : ''}`} onClick={() => void toggle(i, 0)}>
-              MU × {gtg.muReps} {r[0] ? '✓' : ''}
-            </button>
-          )}
           <button className={`btn ${r[1] ? 'on' : ''}`} onClick={() => void toggle(i, 1)}>
             HSPU × {gtg.hspuReps} {r[1] ? '✓' : ''}
           </button>

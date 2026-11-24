@@ -1,6 +1,7 @@
 // Test points and maxes for Progress, GTG and the next-cycle baselines.
+// Plan v1 lines (pull and flag tests) have no goal any more and are skipped [P10].
 import { RESULT_GOALS } from '../plan/tests';
-import type { GoalId, LineId } from '../plan/types';
+import type { AnyLineId, GoalId } from '../plan/types';
 import type { LocalDate } from './dates';
 import type { Baselines, LineResult, SessionLog, Side, TimelineDay } from './types';
 
@@ -32,9 +33,6 @@ export function week0Points(b: Baselines): TestPoint[] {
     { goal: 'pushup90', value: b.pushup90, ...at },
     { goal: 'archer', value: b.archer, ...at },
     { goal: 'handstand', value: b.handstand, ...at },
-    { goal: 'frontLever', value: b.frontLeverBad, ...at },
-    { goal: 'flag', value: b.flag, ...at },
-    { goal: 'muscleUp', value: b.muscleUp, ...at },
   ];
 }
 
@@ -45,8 +43,6 @@ export function extractTests(done: TimelineDay[], b: Baselines): TestPoint[] {
     for (const r of d.session.lines) {
       const map = RESULT_GOALS[r.line];
       if (!map) continue;
-      // The muscle-up total line is a test only on its week 22 AMRAP day.
-      if (r.line === 'muTotal40' && !(d.pos.week === 22 && d.kind === 'training')) continue;
       const value = valueOf(r);
       if (value === null) continue;
       points.push({
@@ -65,14 +61,11 @@ export function extractTests(done: TimelineDay[], b: Baselines): TestPoint[] {
   return points;
 }
 
-const BEST_LINES: Partial<Record<GoalId, LineId[]>> = {
+const BEST_LINES: Partial<Record<GoalId, AnyLineId[]>> = {
   hspu: ['hspuB1', 'hspuB2', 'hspuB3', 'testHspu'],
   pushup90: ['pushup90', 'test90'],
   archer: ['archer', 'testArcherL', 'testArcherR'],
   handstand: ['handstandMax', 'testHandstand'],
-  frontLever: ['flCluster', 'testFrontLever'],
-  flag: ['flag', 'testFlag'],
-  muscleUp: ['muEmom', 'muTotal30', 'muTotal40', 'testMuscleUp'],
 };
 
 /** Best clean set or hold in training and tests [D58]. */

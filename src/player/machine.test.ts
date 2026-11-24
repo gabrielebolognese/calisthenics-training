@@ -278,14 +278,18 @@ describe('player: stopping', () => {
     expect(s.steps[s.index]).toMatchObject({ kind: 'rest', reason: 'exercise' });
   });
 
+  // No line of the push-only plan uses attempt rows any more, but the player keeps supporting them.
   it('attempts: Yes/No rows with rest between', () => {
-    const input = makeInput();
-    for (let i = 0; i < 5; i++) trainOn(input, addDays(START, i));
-    const date = addDays(START, 5);
-    const t = computeToday(input, noon(date));
-    const live = startSession({ id: 'x', key: t.walk.current.key, date, prescription: t.prescription, steps: buildSteps(t.prescription), now: noon(date) });
+    const t = computeToday(makeInput(), noon(START));
+    const base = t.prescription.lines[0]!;
+    const prescription = {
+      ...t.prescription,
+      warmup: [],
+      lines: [{ ...base, kind: 'attempts' as const, attempts: 5, restSec: 120, restAfterSec: 0, askEffort: false, progresses: false }],
+    };
+    const live = startSession({ id: 'x', key: t.walk.current.key, date: START, prescription, steps: buildSteps(prescription), now: noon(START) });
     let n = 0;
-    const { s } = play(live, noon(date), (x) => (x.phase.k === 'attempt' ? { type: 'attempt', ok: n++ % 2 === 0 } : null));
-    expect(s.results.find((r) => r.line === 'flagStraightBar')!.attempts).toEqual([true, false, true, false, true]);
+    const { s } = play(live, noon(START), (x) => (x.phase.k === 'attempt' ? { type: 'attempt', ok: n++ % 2 === 0 } : null));
+    expect(s.results[0]!.attempts).toEqual([true, false, true, false, true]);
   });
 });

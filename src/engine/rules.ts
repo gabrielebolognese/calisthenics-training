@@ -29,7 +29,7 @@ export interface LineCtx {
 
 /** Latest test values used to rebase a new cycle [D56]. */
 export interface Rebase {
-  latest: { hspu: number; muscleUp: number; handstand: number; frontLever: number };
+  latest: { hspu: number; handstand: number };
   week0: Baselines;
 }
 
@@ -78,6 +78,7 @@ export type StageRule =
       start: number[];
       top: number;
       perSide?: boolean;
+      /** step 0: a fixed load (leg raises cap at +3 kg) [P05]. */
       load?: { start: number; step: number | 'plate' };
       /** addLoad: back to start with more load. addSet: append a set (HSPU Block 1). Default: hold. */
       onTop?: 'addLoad' | { addSet: number; maxSets: number };
@@ -89,8 +90,10 @@ export type StageRule =
       cap: number;
       step?: number;
       bilateral?: 'leg';
-      /** restart: back to start (band-assisted straddle with a lighter band). Default: hold. */
+      /** restart: back to start (a lighter band, a further lean). Default: hold. */
       onTop?: 'restart';
+      /** Note shown after the first restart, given the restart count. */
+      restartNote?: (restarts: number) => string;
     }
   | { type: 'fixed'; target: Omit<Target, 'exercise'> };
 
@@ -111,11 +114,22 @@ export interface StagedState {
   /** Sticky: the last stage succeeded at its top (also the planche switch trigger). */
   reached: boolean;
   restarts: number;
+  /** Calibrating lines: true once a session is rated Right or Hard [P06]. */
+  calibrated?: boolean;
 }
 
 const TOP_NOTE = 'Top of the plan: keep these numbers';
 
-export function stagedLine(id: LineId, stages: StageDef[], opts: { progressive?: boolean } = {}): LineDef<StagedState> {
+export interface StagedOpts {
+  progressive?: boolean;
+  /**
+   * The starting level is a guess [P06]: until a session is rated Right or Hard, a clean session
+   * rated Easy jumps ahead (one load step, or the next stage) instead of adding a rep.
+   */
+  calibrate?: boolean;
+}
+
+export function stagedLine(id: LineId, stages: StageDef[], opts: StagedOpts = {}): LineDef<StagedState> {
   const startStage = (i: number): StagedState => {
     const r = stages[i]!.rule;
     if (r.type === 'dp') return { stage: i, reps: [...r.start], load: r.load?.start, reached: false, restarts: 0 };
@@ -126,7 +140,7 @@ export function stagedLine(id: LineId, stages: StageDef[], opts: { progressive?:
   return {
     id,
     progressive: opts.progressive ?? true,
-    init: () => startStage(0),
+    init: () => (opts.calibrate ? { ...startStage(0), calibrated: false } : startStage(0)),
 
     target(s) {
       const st = stages[s.stage]!;
@@ -137,47 +151,55 @@ export function stagedLine(id: LineId, stages: StageDef[], opts: { progressive?:
         return { ...base, kind: 'reps', reps: [...s.reps!], perSide: r.perSide, load: s.load, rateable: true };
       }
       if (r.type === 'time') {
-        const bandNote = r.onTop === 'restart' && s.restarts > 0 ? `Use a lighter band (band ${s.restarts + 1})` : note;
-        return { ...base, note: bandNote, kind: 'hold', seconds: repeat(r.sets, s.seconds!), bilateral: r.bilateral, rateable: false };
+        const restartNote = s.restarts > 0 && r.restartNote ? r.restartNote(s.restarts) : note;
+        return { ...base, note: restartNote, kind: 'hold', seconds: repeat(r.sets, s.seconds!), bilateral: r.bilateral, rateable: false };
       }
       return { ...base, ...r.target, rateable: st.next === 'easy' };
     },
 
     advance(s, o, ctx) {
-      if (!progressedOk(o)) return s;
+      if (!o.prescription.progresses) return s;
+      const effort = o.result?.effort;
+      const keep = (x: StagedState): StagedState =>
+        opts.calibrate ? { ...x, calibrated: s.calibrated || effort === 'right' || effort === 'hard' } : x;
+      if (!o.success) return keep(s);
       const st = stages[s.stage]!;
       const r = st.rule;
       const hasNext = s.stage < stages.length - 1;
+      const loadStep = r.type === 'dp' ? (r.load?.step === 'plate' ? ctx.settings.plateIncrement : (r.load?.step ?? 5)) : 0;
+      if (opts.calibrate && !s.calibrated && effort === 'easy') {
+        if (r.type === 'dp' && r.onTop === 'addLoad') return keep({ ...s, load: (s.load ?? 0) + loadStep });
+        if (hasNext) return keep(startStage(s.stage + 1));
+      }
       if (st.next === 'easy') {
-        return o.result?.effort === 'easy' && hasNext ? startStage(s.stage + 1) : s;
+        return keep(effort === 'easy' && hasNext ? startStage(s.stage + 1) : s);
       }
       if (r.type === 'dp') {
         const next = dpNext(s.reps!, r.top);
-        if (next) return { ...s, reps: next };
-        if (st.next === 'top' && hasNext) return startStage(s.stage + 1);
-        if (r.onTop === 'addLoad') {
-          const step = r.load?.step === 'plate' ? ctx.settings.plateIncrement : (r.load?.step ?? 5);
-          return { ...s, load: (s.load ?? 0) + step, reps: [...r.start] };
-        }
+        if (next) return keep({ ...s, reps: next });
+        if (st.next === 'top' && hasNext) return keep(startStage(s.stage + 1));
+        if (r.onTop === 'addLoad') return keep({ ...s, load: (s.load ?? 0) + loadStep, reps: [...r.start] });
         if (typeof r.onTop === 'object' && s.reps!.length < r.onTop.maxSets) {
-          return { ...s, reps: [...s.reps!, r.onTop.addSet] };
+          return keep({ ...s, reps: [...s.reps!, r.onTop.addSet] });
         }
-        return { ...s, reached: true };
+        return keep({ ...s, reached: true });
       }
       if (r.type === 'time') {
-        if (s.seconds! < r.cap) return { ...s, seconds: Math.min(r.cap, s.seconds! + (r.step ?? 1)) };
-        if (st.next === 'top' && hasNext) return startStage(s.stage + 1);
-        if (r.onTop === 'restart') return { ...s, seconds: r.start, restarts: s.restarts + 1 };
-        return { ...s, reached: true };
+        if (s.seconds! < r.cap) return keep({ ...s, seconds: Math.min(r.cap, s.seconds! + (r.step ?? 1)) });
+        if (st.next === 'top' && hasNext) return keep(startStage(s.stage + 1));
+        if (r.onTop === 'restart') return keep({ ...s, seconds: r.start, restarts: s.restarts + 1 });
+        return keep({ ...s, reached: true });
       }
-      return s;
+      return keep(s);
     },
 
     scale80(s, settings) {
       const r = stages[s.stage]!.rule;
       if (r.type === 'dp') {
-        // Loaded lines drop the load only, so the cut is not applied twice [D52].
-        if (s.load !== undefined && s.load > 0) return { ...s, load: floorTo(s.load * 0.8, settings.plateIncrement) };
+        // Loaded lines drop the load only, so the cut is not applied twice [D52]. A fixed load stays [P05].
+        if (s.load !== undefined && s.load > 0 && r.load?.step !== 0) {
+          return { ...s, load: floorTo(s.load * 0.8, settings.plateIncrement) };
+        }
         return { ...s, reps: s.reps!.map(scaleCount) };
       }
       if (r.type === 'time') return { ...s, seconds: Math.max(1, Math.round(s.seconds! * 0.8)) };

@@ -32,7 +32,7 @@ describe('scheduled deload and test week (week 8)', () => {
     days = simulate(input, 9, testValues).days;
   });
 
-  it('Day 1 deload: half the sets, same numbers, RIR 4, abs as normal', () => {
+  it('Day 1 deload: half the sets, same numbers, RIR 4', () => {
     const t = days.get('8-1')!;
     expect(t.prescription.title).toBe('Push A · deload');
     expect(desc(t, 'handstand')).toBe('2 x 70 s');
@@ -41,8 +41,14 @@ describe('scheduled deload and test week (week 8)', () => {
     expect(desc(t, 'archer')).toBe('2 x 4 per side');
     expect(lineOf(t, 'archer')!.rir).toBe('4');
     expect(lineOf(t, 'archer')!.askEffort).toBe(false);
-    expect(lineOf(t, 'declineCrunch')!.progresses).toBe(true);
-    expect(lineOf(t, 'declineCrunch')!.askEffort).toBe(true);
+  });
+
+  it('abs days in the deload week run as normal and progress [P07]', () => {
+    const t = days.get('8-2')!;
+    expect(t.prescription.title).toBe('Abs A (loaded first)');
+    expect(lineOf(t, 'weightedSitup')!.progresses).toBe(true);
+    expect(lineOf(t, 'weightedSitup')!.askEffort).toBe(true);
+    expect(lineOf(t, 'weightedSitup')!.rir).toBe('0–1');
   });
 
   it('deload sessions do not move progression', () => {
@@ -50,27 +56,26 @@ describe('scheduled deload and test week (week 8)', () => {
     expect(desc(days.get('9-1'), 'archer')).toBe('4, 4, 4, 3 per side');
   });
 
-  it('test day push: handstand, 90 degree, archer per side, HSPU AMRAP last, then Abs B', () => {
+  it('test day push: handstand, 90 degree, archer per side, HSPU AMRAP last', () => {
     const t = days.get('8-4')!;
     expect(t.prescription.title).toBe('Test day: push');
-    expect(ids(t)).toEqual(['testHandstand', 'test90', 'testArcherL', 'testArcherR', 'testHspu', 'dragonFlag']);
+    expect(ids(t)).toEqual(['testHandstand', 'test90', 'testArcherL', 'testArcherR', 'testHspu']);
     expect(t.prescription.notes[0]).toMatch(/film every attempt/);
   });
 
-  it('test day pull: front lever max hold, muscle-up AMRAP', () => {
-    expect(ids(days.get('8-5'))).toEqual(['testFrontLever', 'testMuscleUp']);
+  it('Day 5 of the test week is Abs B, not a test', () => {
+    expect(ids(days.get('8-5'))).toEqual(['legRaise', 'windshieldWiper', 'weightedSitup', 'dragonFlag']);
   });
 
-  it('third test day: flag, planche per level (hardest first), then practice and Abs C', () => {
+  it('planche test day: planche per level (hardest first), then practice and the L-sit', () => {
+    expect(days.get('8-6')!.prescription.title).toBe('Test day: planche');
     expect(ids(days.get('8-6'))).toEqual([
-      'testFlag',
       'testPlancheHalfStraddle',
       'testPlancheOneLegL',
       'testPlancheOneLegR',
       'testPlancheAdvTuck',
       'handstandPractice',
       'lSit',
-      'weightedCrunch',
     ]);
   });
 
@@ -151,16 +156,20 @@ describe('long break: restart at 80% [D52]', () => {
     expect(desc(after, 'pseudoPlanche')).toBe('8, 7, 7'); // [10, 9, 9] × 0.8
   });
 
-  it('weighted lines drop the load only; sequences snap down', () => {
+  it('loaded lines drop the load only, rounded down to the plate; sequences snap down', () => {
     const input = makeInput();
-    const d = simulate(input, 4).end;
-    const day2 = addDays(d, 21);
-    input.events.push({ type: 'restart80', at: noon(day2) - 1000 });
-    trainOn(input, addDays(d, 20)); // Day 1
-    const t = todayAt(input, day2);
-    expect(t.walk.current.pos.day).toBe(2);
-    expect(desc(t, 'weightedMu')).toBe('+5 kg 4 x 3'); // +10 kg 4x3: 10 × 0.8 = 8 → 5 kg plates, reps kept
-    expect(desc(t, 'flCluster')).toBe('6 x 4 s'); // 6x5 s = 30 s → ≤ 24 s
+    const d = simulate(input, 6).end;
+    const day1 = addDays(d, 20);
+    expect(desc(todayAt(input, d), 'pushup90')).toBe('3 x 3 every 2 min');
+    input.events.push({ type: 'restart80', at: noon(day1) - 1000 });
+    const t = todayAt(input, day1);
+    expect(t.walk.current.pos).toMatchObject({ week: 7, day: 1 });
+    expect(desc(t, 'pushup90')).toBe('EMOM 7 x 1'); // 3x3 = 9 reps → the highest step ≤ 7.2
+    trainOn(input, day1);
+    const abs = todayAt(input, addDays(day1, 1));
+    expect(abs.walk.current.pos.day).toBe(2);
+    // +5 kg × 0.8 = 4 kg, below one 5 kg plate: no plate, reps kept [D52].
+    expect(desc(abs, 'weightedSitup')).toBe('3 x 12');
   });
 });
 
@@ -179,11 +188,11 @@ describe('planche pain rule [D51]', () => {
   });
 });
 
-describe('GTG [D54]', () => {
-  it('Day 3 and Day 6 of loading weeks, ~40% of the latest max', () => {
+describe('GTG [D54] [P09]', () => {
+  it('HSPU only, on Day 3 of loading weeks, ~40% of the latest max', () => {
     const input = makeInput({ settings: { gtg: true, gtgSince: noon(START) } });
     const { days } = simulate(input, 1);
-    expect(days.get('1-6')!.gtg).toEqual({ rows: 5, muReps: 3, hspuReps: 4 });
+    expect(days.get('1-6')!.gtg).toBeNull();
     expect(days.get('1-1')!.gtg).toBeNull();
     // Day 3 is a rest day, so simulate() doesn't record it: check it directly.
     const off = makeInput({ settings: { gtg: true, gtgSince: noon(START) } });
@@ -191,16 +200,21 @@ describe('GTG [D54]', () => {
     trainOn(off, addDays(START, 1));
     const day3 = todayAt(off, addDays(START, 2));
     expect(day3.walk.current.kind).toBe('off');
-    expect(day3.gtg).toEqual({ rows: 5, muReps: 3, hspuReps: 4 });
+    expect(day3.gtg).toEqual({ rows: 5, hspuReps: 4 });
   });
 
-  it('HSPU only without a bar at home; never in deload or test weeks; asks after 4 weeks', () => {
-    const input = makeInput({ settings: { gtg: true, gtgSince: noon(START), homeBar: false } });
+  it('never in deload or test weeks; asks after 4 weeks', () => {
+    const input = makeInput({ settings: { gtg: true, gtgSince: noon(START) } });
     const { days } = simulate(input, 9);
-    expect(days.get('1-6')!.gtg).toEqual({ rows: 5, muReps: null, hspuReps: 4 });
-    expect(days.get('8-6')!.gtg).toBeNull();
     expect(days.get('4-6')!.alerts.some((a) => a.kind === 'gtgAsk')).toBe(false);
     expect(days.get('5-1')!.alerts.some((a) => a.kind === 'gtgAsk')).toBe(true);
+    const wk8 = makeInput({ settings: { gtg: true, gtgSince: noon(START) } });
+    const d = simulate(wk8, 7).end;
+    trainOn(wk8, d);
+    trainOn(wk8, addDays(d, 1));
+    const day3 = todayAt(wk8, addDays(d, 2));
+    expect(day3.walk.current.pos).toMatchObject({ week: 8, day: 3 });
+    expect(day3.gtg).toBeNull();
   });
 });
 
@@ -220,9 +234,7 @@ describe('next cycle [D56]', () => {
     const input = makeInput();
     const tests: Record<string, Partial<LineResult['sets'][number]>> = {
       testHspu: { reps: 18 },
-      testMuscleUp: { reps: 14 },
       testHandstand: { seconds: 100 },
-      testFrontLever: { seconds: 12 },
     };
     const policy: Policy = (p) => (tests[p.line] ? { ...perfect(p), sets: [{ set: 0, clean: true, ...tests[p.line] }] } : 'perfect');
     const { end } = simulate(input, 24, policy);
@@ -232,9 +244,8 @@ describe('next cycle [D56]', () => {
     const w1 = (d: number) => days.get(`1-${d}`);
     expect(w1(1)!.walk.current.pos.cycle).toBe(2);
     expect(desc(w1(1), 'handstand')).toBe('4 x 65 s');
-    expect(desc(w1(2), 'flCluster')).toBe('6 x 7 s');
     expect(desc(w1(4), 'hspuB1')).toBe('5 x 10');
-    expect(desc(w1(5), 'muEmom')).toBe('EMOM 8 x 6');
+    expect(desc(w1(6), 'hspuEasy')).toBe('3 x 7'); // 40% of 18
     expect(desc(w1(1), 'archer')).toBe('4 x 4 per side');
   });
 });

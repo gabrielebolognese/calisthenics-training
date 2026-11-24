@@ -1,5 +1,5 @@
 import type { DayKind, WeekKind } from '../plan/blocks';
-import type { ExerciseId, LineId } from '../plan/types';
+import type { AnyLineId, ExerciseId, LineId } from '../plan/types';
 import type { LocalDate } from './dates';
 
 // ---------- Position in the plan ----------
@@ -19,10 +19,7 @@ export type PlateIncrement = 5 | 2.5 | 1.25;
 
 export interface Settings {
   plateIncrement: PlateIncrement;
-  flagSides: 'one' | 'both';
-  abWheel: boolean;
   bands: boolean;
-  homeBar: boolean;
   gtg: boolean;
   /** When GTG was last switched on (ms). */
   gtgSince?: number;
@@ -35,11 +32,12 @@ export interface Baselines {
   pushup90: number;
   archer: number;
   handstand: number;
-  frontLeverBad: number;
-  frontLeverGood: number;
-  flag: number;
-  muscleUp: number;
-  weightedPullupLoad: number;
+  // Plan v1 only (pull and flag goals). Still in older data, no longer used [P10].
+  frontLeverBad?: number;
+  frontLeverGood?: number;
+  flag?: number;
+  muscleUp?: number;
+  weightedPullupLoad?: number;
 }
 
 // ---------- Logs ----------
@@ -66,7 +64,8 @@ export interface SetResult {
 export type LineStatus = 'complete' | 'stoppedEarly' | 'pain' | 'skipped';
 
 export interface LineResult {
-  line: LineId;
+  /** Plan v1 lines (pull days, flag, old abs) only appear in old sessions [P10]. */
+  line: AnyLineId;
   status: LineStatus;
   sets: SetResult[];
   effort?: Effort;
@@ -86,6 +85,8 @@ export interface SessionLog {
   startedAt: number;
   finishedAt: number;
   finishedEarly?: boolean;
+  /** The session's title when it was done ("Push A (hard · intensity)"). Missing in sessions before 2026-11-24. */
+  title?: string;
   lines: LineResult[];
   notes?: string;
 }

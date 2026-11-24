@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DAY_MS, newId, useClock, useDev, type AppCtx, type Dev } from './app/context';
+import { useView } from './app/view';
 import { cloud, startAutoBackup } from './cloud';
 import { addEvent, finishLive, loadAll, requestPersistence, saveBaselines, saveSettings, type AppData } from './db/repo';
 import type { AppSettings } from './db/schema';
@@ -20,11 +21,13 @@ import { SettingsScreen } from './screens/Settings';
 import { Stats } from './screens/Stats';
 import { Summary } from './screens/Summary';
 import { Today } from './screens/Today';
+import { Sidebar } from './ui/Sidebar';
 import { TabBar, type Tab } from './ui/TabBar';
 
 export function App() {
   const [data, setData] = useState<AppData | null>(null);
   const dev = useDev();
+  const view = useView();
   const refresh = useCallback(async () => setData(await loadAll()), []);
 
   useEffect(() => {
@@ -51,10 +54,20 @@ export function App() {
       />
     );
   }
-  return <Shell data={data as AppCtx['data']} refresh={refresh} dev={dev} />;
+  return <Shell data={data as AppCtx['data']} refresh={refresh} dev={dev} view={view} />;
 }
 
-function Shell({ data, refresh, dev }: { data: AppCtx['data']; refresh: () => Promise<void>; dev: Dev }) {
+function Shell({
+  data,
+  refresh,
+  dev,
+  view,
+}: {
+  data: AppCtx['data'];
+  refresh: () => Promise<void>;
+  dev: Dev;
+  view: ReturnType<typeof useView>;
+}) {
   const [tab, setTab] = useState<Tab>('today');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [playing, setPlaying] = useState<{ live: LiveSession; resumed: boolean } | null>(() =>
@@ -107,6 +120,9 @@ function Shell({ data, refresh, dev }: { data: AppCtx['data']; refresh: () => Pr
       await refresh();
     },
     openSettings: () => setSettingsOpen(true),
+    view: view.view,
+    viewPref: view.pref,
+    setViewPref: view.setPref,
   };
 
   const speed = dev.on ? 10 : 1;
@@ -146,23 +162,57 @@ function Shell({ data, refresh, dev }: { data: AppCtx['data']; refresh: () => Pr
   };
 
   if (playing) {
-    return <Player key={playing.live.id} initial={playing.live} settings={data.settings} needsGesture={playing.resumed} onFinish={finish} />;
+    return (
+      <Player
+        key={playing.live.id}
+        initial={playing.live}
+        settings={data.settings}
+        needsGesture={playing.resumed}
+        onFinish={finish}
+        pc={view.view === 'pc'}
+      />
+    );
   }
-  if (summaryId) return <Summary ctx={ctx} id={summaryId} onClose={() => setSummaryId(null)} />;
+  if (summaryId) {
+    const summary = <Summary ctx={ctx} id={summaryId} onClose={() => setSummaryId(null)} />;
+    return view.view === 'pc' ? <div className="pc-solo">{summary}</div> : summary;
+  }
+
+  const content = (
+    <div className="view" key={settingsOpen ? 'settings' : tab}>
+      {settingsOpen ? (
+        <SettingsScreen ctx={ctx} onBack={() => setSettingsOpen(false)} />
+      ) : (
+        <>
+          {tab === 'today' && <Today ctx={ctx} onStart={start} onExtra={startExtra} options={options} setOptions={setOptions} />}
+          {tab === 'stats' && <Stats ctx={ctx} />}
+          {tab === 'logs' && <Logs ctx={ctx} />}
+        </>
+      )}
+    </div>
+  );
+
+  if (view.view === 'pc') {
+    return (
+      <div className="pc-shell">
+        <Sidebar
+          ctx={ctx}
+          tab={tab}
+          settingsOpen={settingsOpen}
+          onTab={(t) => {
+            setSettingsOpen(false);
+            setTab(t);
+          }}
+          onSettings={() => setSettingsOpen(true)}
+        />
+        <main className="pc-main">{content}</main>
+      </div>
+    );
+  }
 
   return (
     <>
-      <div className="view" key={settingsOpen ? 'settings' : tab}>
-        {settingsOpen ? (
-          <SettingsScreen ctx={ctx} onBack={() => setSettingsOpen(false)} />
-        ) : (
-          <>
-            {tab === 'today' && <Today ctx={ctx} onStart={start} onExtra={startExtra} options={options} setOptions={setOptions} />}
-            {tab === 'stats' && <Stats ctx={ctx} />}
-            {tab === 'logs' && <Logs ctx={ctx} />}
-          </>
-        )}
-      </div>
+      {content}
       <TabBar
         tab={settingsOpen ? null : tab}
         onChange={(t) => {

@@ -4,12 +4,9 @@ import type { LiveSession } from '../player/machine';
 import { db, type AppSettings, type GtgRow } from './schema';
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
-  // Your equipment and answers, 2026-10-15 [D34] [D57].
+  // Your equipment and answers, 2026-10-15 [D57].
   plateIncrement: 5,
-  flagSides: 'one',
-  abWheel: false,
   bands: true,
-  homeBar: true,
   gtg: false,
   archerAssistedSet: false,
   sound: true,

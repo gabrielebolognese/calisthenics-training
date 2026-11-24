@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DAY_MS, formatDate, positionLabel, type AppCtx } from '../app/context';
 import { backupFileName, exportJson, importJson, resetAll, shareFile } from '../db/exportImport';
 import type { AppSettings } from '../db/schema';
+import { PC_MIN_WIDTH, type ViewPref } from '../app/view';
 import { localDate } from '../engine/dates';
 import { screenAwake, type AwakeStatus } from '../player/wakeLock';
 import { Header } from '../ui/Header';
@@ -54,8 +55,31 @@ export function SettingsScreen({ ctx, onBack }: { ctx: AppCtx; onBack: () => voi
 
   return (
     <div className="screen">
-      <Header onBack={onBack} title="Settings" />
+      <Header onBack={ctx.view === 'pc' ? undefined : onBack} title="Settings" />
 
+      <div className="settings-grid">
+      <section>
+      <h2>View</h2>
+      <div className="card">
+        <div className="field">
+          <label>Layout on this device</label>
+          {choice<ViewPref>(
+            ctx.viewPref,
+            [
+              ['auto', 'Auto'],
+              ['pc', 'PC'],
+              ['phone', 'Phone'],
+            ],
+            ctx.setViewPref,
+          )}
+          <div className="small muted">
+            Auto uses the PC layout on windows at least {PC_MIN_WIDTH} px wide. Now showing: {ctx.view === 'pc' ? 'PC' : 'phone'}. Each device keeps its own choice.
+          </div>
+        </div>
+      </div>
+      </section>
+
+      <section>
       <h2>Sound</h2>
       <div className="card">
         {toggle('sound', 'Beeps')}
@@ -76,9 +100,12 @@ export function SettingsScreen({ ctx, onBack }: { ctx: AppCtx; onBack: () => voi
         </div>
       </div>
 
+      </section>
+
+      <section>
       <h2>Training</h2>
       <div className="card">
-        {toggle('gtg', 'GTG on Day 3 and Day 6', 'Optional. Never in deload or test weeks.')}
+        {toggle('gtg', 'GTG on Day 3', 'Optional wall HSPU sets through the day. Never in deload or test weeks.')}
         <div className="field" style={{ marginTop: 8 }}>
           <label>Smallest plate</label>
           {choice<AppSettings['plateIncrement']>(
@@ -91,23 +118,13 @@ export function SettingsScreen({ ctx, onBack }: { ctx: AppCtx; onBack: () => voi
             (v) => set({ plateIncrement: v }),
           )}
         </div>
-        <div className="field" style={{ marginTop: 12 }}>
-          <label>Human flag</label>
-          {choice<AppSettings['flagSides']>(
-            s.flagSides,
-            [
-              ['one', 'One side'],
-              ['both', 'Both sides'],
-            ],
-            (v) => set({ flagSides: v }),
-          )}
-        </div>
-        {toggle('abWheel', 'I have an ab wheel')}
+        <div className="small muted">Weighted sit-ups, weighted dips and every load step use it.</div>
         {toggle('bands', 'I have resistance bands', 'Needed for band-assisted straddle planche.')}
-        {toggle('homeBar', 'Pull-up bar at home', 'Needed for muscle-up GTG.')}
         {toggle('archerAssistedSet', 'Extra bent-arm archer set', 'Assisted volume, never counted.')}
       </div>
+      </section>
 
+      <section>
       <h2>Plan position</h2>
       <div className="card stack">
         <div>
@@ -148,7 +165,9 @@ export function SettingsScreen({ ctx, onBack }: { ctx: AppCtx; onBack: () => voi
         </button>
         <div className="small muted">For corrections only. Days you already logged stay logged.</div>
       </div>
+      </section>
 
+      <section>
       <h2>Screen lock</h2>
       <div className="card stack">
         <div className="row spread">
@@ -169,16 +188,24 @@ export function SettingsScreen({ ctx, onBack }: { ctx: AppCtx; onBack: () => voi
         >
           {testing ? 'Stop test' : 'Test: keep the screen on'}
         </button>
-        <div className="small muted">Needs iOS 18.4 or later from the home screen. If it fails, set Auto-Lock to Never while training.</div>
+        <div className="small muted">
+          On iPhone it needs iOS 18.4 or later from the home screen; if it fails, set Auto-Lock to Never while training. On a PC, the
+          browser keeps the screen on while the player is open.
+        </div>
       </div>
+      </section>
 
+      <section>
       <h2>Cloud backup</h2>
       <CloudCard localSessions={ctx.data.sessions.length} onRestored={ctx.refresh} />
+      </section>
 
+      <section>
       <h2>Data</h2>
       <div className="card stack">
         <div className="small muted">
-          Everything lives on this phone; the cloud backup is a copy. Deleting the home screen icon deletes the phone’s copy.
+          Everything lives in this browser on this device; the cloud backup is a copy. The PC and the phone each keep their own data: restore a
+          backup to move it across. On iPhone, deleting the home screen icon deletes the phone’s copy.
           {persisted !== null && ` Storage is ${persisted ? 'persistent' : 'not marked persistent yet'}.`}
         </div>
         <button
@@ -189,7 +216,7 @@ export function SettingsScreen({ ctx, onBack }: { ctx: AppCtx; onBack: () => voi
         >
           Export backup file
         </button>
-        <div className="small muted">Opens the share sheet: Save to Files → iCloud Drive.</div>
+        <div className="small muted">On iPhone it opens the share sheet (Save to Files → iCloud Drive). On a PC it downloads the file.</div>
         <button className="btn btn-block" onClick={() => file.current?.click()}>
           Import backup file
         </button>
@@ -223,9 +250,10 @@ export function SettingsScreen({ ctx, onBack }: { ctx: AppCtx; onBack: () => voi
         </button>
         {msg && <div className="small">{msg}</div>}
       </div>
+      </section>
 
       {ctx.dev.on && (
-        <>
+        <section>
           <h2>Dev</h2>
           <div className="card stack">
             <div className="small muted">Timers run 10x faster. Fake date: {formatDate(localDate(ctx.now))}</div>
@@ -245,8 +273,9 @@ export function SettingsScreen({ ctx, onBack }: { ctx: AppCtx; onBack: () => voi
             </div>
             <div className="small muted">Offset: {ctx.dev.offsetDays} days ({Math.round((ctx.dev.offsetDays * DAY_MS) / 3_600_000)} h)</div>
           </div>
-        </>
+        </section>
       )}
+      </div>
     </div>
   );
 }

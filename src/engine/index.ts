@@ -11,10 +11,9 @@ import type { SessionOptions, StateMap } from './rules';
 import { buildSteps, estimateSeconds, type Step } from './steps';
 import type { EngineInput } from './types';
 
+/** GTG checklist: HSPU only since the push-only plan [P09]. */
 export interface Gtg {
   rows: number;
-  /** null: no bar at home, HSPU only (p.12). */
-  muReps: number | null;
   hspuReps: number;
 }
 
@@ -47,11 +46,7 @@ export function computeToday(input: EngineInput, now: number, options: SessionOp
   const gtgDay =
     input.settings.gtg && w.current.weekKind === 'loading' && GTG_DAYS.includes(w.current.pos.day) && w.status === 'due';
   const gtg: Gtg | null = gtgDay
-    ? {
-        rows: GTG_ROWS,
-        muReps: input.settings.homeBar ? gtgReps(latestTest(tests, 'muscleUp')) : null,
-        hspuReps: gtgReps(latestTest(tests, 'hspu')),
-      }
+    ? { rows: GTG_ROWS, hspuReps: gtgReps(latestTest(tests, 'hspu')) }
     : null;
 
   return {
@@ -64,7 +59,7 @@ export function computeToday(input: EngineInput, now: number, options: SessionOp
     prescription,
     steps,
     estimatedMinutes: Math.round(estimateSeconds(steps) / 60),
-    alerts: computeAlerts(input, w, f, facts, date),
+    alerts: computeAlerts(input, w, f, date),
     tests,
     gtg,
   };

@@ -1,8 +1,9 @@
 // Statistics: streak, time trained and lifetime totals per exercise [A06–A09].
 // Pure, like the rest of the engine: everything is recomputed from the logs.
 import { EXERCISES } from '../plan/exercises';
+import { isLegacyLine, LEGACY_LINES } from '../plan/legacy';
 import { LINES } from '../plan/progression';
-import type { ExerciseId, LineId } from '../plan/types';
+import type { AnyLineId, ExerciseId } from '../plan/types';
 import { addDays, type LocalDate } from './dates';
 import type { Today } from './index';
 import { makeCtx } from './prescribe';
@@ -117,7 +118,7 @@ function measure(r: LineResult, unit: TotalUnit, perSide: boolean): { value: num
   return { value, best, load, attempts: 0 };
 }
 
-export function exerciseTotals(sessions: SessionLog[], infoOf: (s: SessionLog, line: LineId) => LineInfo | null): ExerciseTotal[] {
+export function exerciseTotals(sessions: SessionLog[], infoOf: (s: SessionLog, line: AnyLineId) => LineInfo | null): ExerciseTotal[] {
   const totals = new Map<string, ExerciseTotal>();
   const ordered = [...sessions].sort((a, b) => a.startedAt - b.startedAt);
 
@@ -187,8 +188,10 @@ export interface Stats {
 export function computeStats(input: EngineInput, t: Today): Stats {
   const w = t.walk;
   const lineCtx = makeCtx(w.current, t.states, input);
-  const infoOf = (s: SessionLog, line: LineId): LineInfo | null => {
-    // The session's own prescription knows the variation done that day (dragon flag negatives vs full).
+  const infoOf = (s: SessionLog, line: AnyLineId): LineInfo | null => {
+    // Plan v1 lines keep their old exercise, so pull work still adds up under its own name [P10].
+    if (isLegacyLine(line)) return { exercise: LEGACY_LINES[line].exercise, perSide: !!LEGACY_LINES[line].perSide };
+    // The session's own prescription knows the variation done that day.
     const p = t.fold.prescriptions[s.id]?.lines.find((l) => l.line === line);
     const target = p ?? LINES[line]?.target(t.states[line], lineCtx);
     return target ? { exercise: target.exercise, perSide: !!target.perSide } : null;

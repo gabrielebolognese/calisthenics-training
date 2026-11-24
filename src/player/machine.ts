@@ -405,6 +405,7 @@ export function toSessionLog(s: LiveSession, now: number): SessionLog {
     startedAt: s.startedAt,
     finishedAt: now,
     finishedEarly: s.finishedEarly || undefined,
+    title: s.prescription.title,
     lines: s.results,
   };
 }

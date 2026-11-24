@@ -1,35 +1,43 @@
 # calisthenics-training
 
-A personal, offline-first PWA that runs one specific 24-week calisthenics strength plan on an iPhone. It shows exactly what to do today, times every hold and rest, logs every set, and computes the next session from the logs using the plan's progression rules. It is built for a single user: no accounts, no analytics, and all data lives on the phone in IndexedDB, with an optional copy in a private Supabase backup. It is not a general-purpose fitness app, but the plan is encoded as data, so the code is a worked example of a rule-driven training engine.
+A personal, offline-first PWA that runs one specific 24-week calisthenics strength plan on a PC or an iPhone. It shows exactly what to do today, times every hold and rest, logs every set, and computes the next session from the logs using the plan's progression rules. It is built for a single user: no accounts, no analytics, and all data lives in the browser in IndexedDB, with an optional copy in a private Supabase backup. It is not a general-purpose fitness app, but the plan is encoded as data, so the code is a worked example of a rule-driven training engine.
+
+Since 2026-11-24 the plan is push only: two hard push days, one easy push day and two abs days a week (`PLAN_SPEC.md` §0, `DECISIONS.md` P01–P12). On a wide window the app uses its PC layout; on a phone it keeps the phone layout.
 
 **App:** https://gabrielebolognese.github.io/calisthenics-training/ (on iPhone: open in Safari, Share, Add to Home Screen).
 
 ## Features
 
 **Plan and cycle engine**
-- The plan runs by day numbers 1 to 7 (Push A, Pull A, off, Push B, Pull B, Skill, off), not weekdays, across 3 blocks of 8 weeks. "Today" is the next uncompleted cycle day, with at most one cycle day per calendar date.
-- Weeks 8, 16 and 24 are deload and test weeks. An early deload week can be inserted and the cycle resumes where it paused.
+- The plan runs by day numbers 1 to 7 (Push A hard, Abs A, off, Push B hard, Abs B, Push C easy, off), not weekdays, across 3 blocks of 8 weeks. "Today" is the next uncompleted cycle day, with at most one cycle day per calendar date.
+- Weeks 8, 16 and 24 are deload and test weeks: push days deload, Day 4 runs the push tests and Day 6 the planche tests, abs days run as normal. An early deload week can be inserted and the cycle resumes where it paused.
 - The engine is a set of pure functions that replay the full log on every load, so editing a past set recomputes everything after it. Position, test results and progression state are derived, never stored.
-- Per-exercise progression rules (double progression, hold seconds, EMOM rounds, total-reps targets, level switches, load steps), judged per line: a line progresses only when every set was clean and the effort rating was not "Hard".
-- Alerts on the Today screen: weekly check-in, "Deload recommended", "Back after a break" (restart at 80% after 14 or more days off), no-transition muscle-up attempts unlocked, test week done, and an end-of-cycle summary with "start next cycle".
-- Optional grease-the-groove (GTG) tracking on Day 3 and Day 6.
+- Per-exercise progression rules (double progression, hold seconds, EMOM rounds, total-reps targets, level switches, load steps), judged per line: a line progresses only when every set was clean and the effort rating was not "Hard". New abs lines calibrate themselves: until a session is rated Right or Hard, an Easy session jumps ahead.
+- Sessions logged under the first plan (pull days, human flag, old abs) are kept: they still complete their cycle days, show in Logs under their old titles and add up in Statistics.
+- Alerts on the Today screen: weekly check-in, "Deload recommended", "Back after a break" (restart at 80% after 14 or more days off), test week done, and an end-of-cycle summary with "start next cycle".
+- Optional grease-the-groove (GTG) tracking for wall HSPU on Day 3.
 
 **Session player**
 - A pure reducer over timestamps, saved to IndexedDB on every change, so a reload or an app kill resumes the exact step with the right remaining time.
-- Step types for warm-up, holds, reps, EMOM, total reps, max holds, AMRAP tests, practice and yes/no attempts, with automatic countdowns and rests.
+- Step types for warm-up, holds, reps, EMOM, total reps, max holds, AMRAP tests, practice and yes/no attempts, with automatic countdowns and rests. Push days and abs days have their own warm-ups.
 - Beeps and spoken voice cues, with two modes for mixing with music ("Duck briefly" and "Mix").
 - Keeps the screen on during a session (Wake Lock API, with NoSleep.js as a fallback).
 - "Finish early" and "Stop exercise (pain)" options.
+- On a PC: the whole session listed beside the current step, and keyboard control (Space or Enter for the main action, arrows to adjust, 1 2 3 for Easy, Right, Hard, H for how-to, Esc for the menu).
 
 **Screens**
-- **Today**: the current block, week and day, the session preview with exact numbers, the week strip and banners.
+- **Today**: the current block, week and day, the session's level (Hard, Easy, Abs), the session preview with exact numbers, the week strip and banners. The PC layout adds a "This week" plan with every day's exercises and numbers.
 - **Statistics**: time trained, sessions, best streak, total clean reps, total hold time, minutes per plan week, bodyweight by week, and a per-exercise detail view with hand-drawn SVG charts.
 - **Logs**: past sessions with editable sets, and test results per goal against the target.
-- **Settings**: sound, training equipment and options (smallest plate, flag sides, ab wheel, bands, home pull-up bar, extra archer set, GTG), plan position correction, screen-lock test, cloud backup, data export/import/reset.
+- **Settings**: view (Auto, PC or Phone), sound, training equipment and options (smallest plate, bands, extra archer set, GTG), plan position correction, screen-lock test, cloud backup, data export/import/reset.
 - **Onboarding**: week 0 baselines, preloaded from the plan and editable.
 
+**Layouts**
+- PC layout (Auto on windows at least 1000 px wide, or chosen in Settings, View): a sidebar with the screens, where you are in the plan and the streak; wider grids on every screen; dialogs instead of bottom sheets.
+- Phone layout: tab bar and single column, unchanged.
+
 **Data and backup**
-- IndexedDB through Dexie; persistent storage is requested on first launch.
+- IndexedDB through Dexie; persistent storage is requested on first launch. Each browser keeps its own data: restore a backup to move history between the phone and the PC.
 - Export and import of the full data as a JSON file.
 - Optional automatic cloud backup to a Supabase project through three token-checked Postgres functions. The server keeps the 20 newest snapshots and refuses a snapshot with fewer sessions than the latest unless confirmed. Restore from any stored snapshot.
 
@@ -85,10 +93,10 @@ To install the app on an iPhone, open the deployed URL in Safari, tap Share, the
 ## Usage
 
 1. On first launch, confirm or edit the week 0 baselines on the onboarding screen.
-2. The Today screen shows the current session. Tap start and follow the player: it counts down, times holds and rests, and asks for reps, a clean/not clean mark and an effort rating where the progression rules need them.
+2. The Today screen shows the current session. Start it and follow the player: it counts down, times holds and rests, and asks for reps, a clean/not clean mark and an effort rating where the progression rules need them.
 3. When the session ends, a summary is saved and the next session is computed from the log.
 4. Use Logs to review or correct past sets, and Statistics to follow totals and per-exercise progress.
-5. Use Settings (the gear icon) for sound, equipment, plan position, backup and data export/import.
+5. Use Settings for the layout, sound, equipment, plan position, backup and data export/import.
 
 ### npm scripts
 
@@ -106,14 +114,16 @@ The backup tests run `supabase/setup.sql` in PGlite (Postgres in Node), so no Su
 ## Project structure
 
 ```
-src/plan/      the plan as data: exercises, sessions, progression lines, abs, tests, GTG, warm-up
-src/engine/    pure functions: cycle walk, progression, prescriptions, deload, alerts, player steps, stats
-src/player/    the session player: state machine, timers, beeps, voice, wake lock
+src/plan/      the plan as data: exercises, sessions, progression lines, abs, tests, GTG, warm-ups;
+               legacy.ts names the first plan's lines in old logs
+src/engine/    pure functions: cycle walk, progression, prescriptions, week preview, deload, alerts, player steps, stats
+src/player/    the session player: state machine, timers, beeps, voice, wake lock, keyboard shortcuts
 src/db/        IndexedDB schema and repository (Dexie), JSON export/import
 src/cloud/     cloud backup client: config, auto backup, retries, restore
 src/screens/   Today, Statistics, Logs, Settings, Onboarding, Summary, Backup
-src/ui/        shared components: header, tab bar, sheets, tiles, SVG charts
-src/app/       shared app context, clock and dev mode
+src/ui/        shared components: header, tab bar, PC sidebar, sheets, tiles, SVG charts
+src/app/       shared app context, clock, dev mode, view.ts (PC or phone layout)
+src/pc.css     the PC layout; styles.css is the phone layout and everything shared
 supabase/      setup.sql: the backup tables and functions
 public/        PWA icons
 .github/       GitHub Pages deploy workflow
@@ -135,11 +145,11 @@ Main entry points: `computeToday(input, now)` in `src/engine/index.ts` and the p
 ## Further documentation
 
 - [BRIEF.md](BRIEF.md): the original brief, describing what the app must do.
-- [PLAN_SPEC.md](PLAN_SPEC.md): the training plan, extracted into the structure the code follows.
-- [DECISIONS.md](DECISIONS.md): every gap the plan or brief left open and what was chosen, including the later redesign and cloud backup decisions.
+- [PLAN_SPEC.md](PLAN_SPEC.md): the training plan, extracted into the structure the code follows. §0 is the current push-only plan.
+- [DECISIONS.md](DECISIONS.md): every gap the plan or brief left open and what was chosen, including the later redesign, the cloud backup and the push-only plan with the PC layout (P01–P12).
 - [DEPLOY.md](DEPLOY.md): deployment, the one-time Supabase setup and how the backup works.
 - [IPHONE_CHECKLIST.md](IPHONE_CHECKLIST.md): manual tests to run on the phone.
 
 ## Status
 
-A personal tool, feature-complete for its purpose (version 0.1.0): spec, plan data, engine, session player, screens, PWA, deploy and cloud backup are all built. The remaining items are the on-device checks in `IPHONE_CHECKLIST.md` and connecting a Supabase project in `src/cloud/config.ts` for cloud backup. The training content is one person's plan; the source PDF is intentionally not in the repository, and `PLAN_SPEC.md` is its in-repo extraction.
+A personal tool, feature-complete for its purpose (version 0.1.0): spec, plan data, engine, session player, screens, PWA, deploy and cloud backup are all built. On 2026-11-24 the plan became push only, with two abs days, and the app gained its PC layout. The remaining items are the on-device checks in `IPHONE_CHECKLIST.md` and connecting a Supabase project in `src/cloud/config.ts` for cloud backup. The training content is one person's plan; the source PDF is intentionally not in the repository, and `PLAN_SPEC.md` is its in-repo extraction.

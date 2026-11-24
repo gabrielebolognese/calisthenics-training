@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { initPwa } from './pwa';
 import './styles.css';
+import './pc.css';
 
 initPwa();
 

@@ -48,9 +48,7 @@ function applyEvent(states: StateMap, e: EngineEvent, input: EngineInput, done: 
     const r: Rebase = {
       latest: {
         hspu: latestTest(points, 'hspu'),
-        muscleUp: latestTest(points, 'muscleUp'),
         handstand: latestTest(points, 'handstand'),
-        frontLever: latestTest(points, 'frontLever'),
       },
       week0: input.baselines,
     };

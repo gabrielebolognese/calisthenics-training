@@ -4,21 +4,16 @@ import type { Baselines } from '../engine/types';
 import { WEEK0 } from '../plan/targets';
 import { RestoreOffer } from './Backup';
 
-type Week0 = Omit<Baselines, 'startDate'>;
+type Week0 = Pick<Baselines, 'hspu' | 'pushup90' | 'archer' | 'handstand'>;
 
 const FIELDS: [keyof Week0, string, string][] = [
   ['hspu', 'HSPU', 'reps'],
   ['pushup90', '90 degree push-up', 'clean reps'],
   ['archer', 'Archer HSPU', 'per side'],
   ['handstand', 'Freestanding handstand', 's'],
-  ['frontLeverBad', 'Front lever, bad day', 's'],
-  ['frontLeverGood', 'Front lever, good day', 's'],
-  ['flag', 'Human flag', 's'],
-  ['muscleUp', 'Muscle-up', 'reps'],
-  ['weightedPullupLoad', 'Weighted pull-ups, starting load', 'kg'],
 ];
 
-/** First launch only: start date, week 0 values, starting pull-up load (brief §10), or a restore from the cloud [A16]. */
+/** First launch only: start date and week 0 values (brief §10), or a restore from the cloud [A16]. */
 export function Onboarding({ onDone, onRestored }: { onDone: (b: Baselines) => void; onRestored: () => Promise<void> }) {
   const [startDate, setStartDate] = useState(localDate(Date.now()));
   const [v, setV] = useState<Week0>({ ...WEEK0 });
@@ -53,7 +48,7 @@ export function Onboarding({ onDone, onRestored }: { onDone: (b: Baselines) => v
           ))}
         </div>
         <p className="small muted">
-          The pull-up load is a first guess: rate a set Easy and the next session adds 5 kg, until a set feels right.
+          Abs loads start as a guess: rate a set Easy and the next session jumps ahead, until a set feels right.
         </p>
         <button className="btn btn-primary btn-big btn-block" onClick={() => onDone({ startDate, ...v })}>
           Start

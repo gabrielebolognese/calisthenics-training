@@ -24,10 +24,7 @@ export function noon(d: LocalDate): number {
 
 export const DEFAULT_SETTINGS: Settings = {
   plateIncrement: 5,
-  flagSides: 'one',
-  abWheel: false,
   bands: true,
-  homeBar: true,
   gtg: false,
   archerAssistedSet: false,
 };
@@ -92,7 +89,6 @@ export function perfect(p: LinePrescription, o: PerfectOpts = {}): LineResult {
     status: 'complete',
     sets,
     effort: p.askEffort ? (o.effort ?? 'right') : undefined,
-    barHeight: p.askBarHeight ? 'chest' : undefined,
     endedBy: p.askEndedBy ? 'balance' : undefined,
   };
 }

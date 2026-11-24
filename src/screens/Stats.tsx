@@ -45,7 +45,8 @@ export function Stats({ ctx }: { ctx: AppCtx }) {
         <Tile icon="hourglass" tone="violet" label="Time holding" value={formatSeconds(st.totalHoldSeconds)} sub="Every hold added up" />
       </div>
 
-      <div className="card chart-card">
+      <div className="stats-layout">
+      <div className="card chart-card sl-chart">
         <div className="chart-head">
           <div>
             <div className="eyebrow">Time per week</div>
@@ -63,7 +64,7 @@ export function Stats({ ctx }: { ctx: AppCtx }) {
         )}
       </div>
 
-      <section className="section">
+      <section className="section sl-ex">
         <div className="section-head">
           <h2>Every exercise</h2>
           {st.exercises.length > 0 && <span className="small muted">Tap one for its charts</span>}
@@ -74,14 +75,22 @@ export function Stats({ ctx }: { ctx: AppCtx }) {
             <p>Your totals start adding up after the first session: every rep and every second, across all days.</p>
           </div>
         ) : (
-          <>
-            {reps.length > 0 && <ExerciseList title="Reps" list={reps} onOpen={setOpen} />}
-            {holds.length > 0 && <ExerciseList title="Holds" list={holds} onOpen={setOpen} />}
-          </>
+          <div className="ex-columns">
+            {reps.length > 0 && (
+              <div>
+                <ExerciseList title="Reps" list={reps} onOpen={setOpen} />
+              </div>
+            )}
+            {holds.length > 0 && (
+              <div>
+                <ExerciseList title="Holds" list={holds} onOpen={setOpen} />
+              </div>
+            )}
+          </div>
         )}
       </section>
 
-      <section className="section">
+      <section className="section sl-bw">
         <div className="card chart-card">
           <div className="chart-head">
             <div>
@@ -103,6 +112,7 @@ export function Stats({ ctx }: { ctx: AppCtx }) {
           )}
         </div>
       </section>
+      </div>
     </div>
   );
 }

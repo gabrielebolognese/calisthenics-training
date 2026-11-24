@@ -6,6 +6,8 @@ import { makeCtx } from '../engine/prescribe';
 import { bestTraining, latestTest, week0Points, type TestPoint } from '../engine/results';
 import { sessionMs } from '../engine/stats';
 import type { LineResult, SessionLog, SetResult } from '../engine/types';
+import { EXERCISES } from '../plan/exercises';
+import { legacyTitle, lineLabel } from '../plan/legacy';
 import { LINES } from '../plan/progression';
 import { GOALS, type Goal } from '../plan/targets';
 import type { LineId } from '../plan/types';
@@ -56,11 +58,11 @@ function Maxes({ ctx }: { ctx: AppCtx }) {
   const lineCtx = makeCtx(cur, today.states, ctx.input);
   const current = (id: LineId) => {
     const t = LINES[id].target(today.states[id], lineCtx);
-    return t ? `${t.name ?? ''}${t.name ? ' ' : ''}${describeTarget(t)}` : null;
+    return t ? `${t.name ?? EXERCISES[t.exercise].name}: ${describeTarget(t)}` : null;
   };
 
   return (
-    <div className="stack">
+    <div className="stack max-grid">
       <p className="small muted intro">
         Your latest test for each goal (week 0 until the first test).{' '}
         {cur.kind.startsWith('test') ? 'This is a test week.' : nextTest ? `Next tests: week ${nextTest}.` : ''}
@@ -73,7 +75,7 @@ function Maxes({ ctx }: { ctx: AppCtx }) {
             <InfoCard key={g.id} g={g}>
               <dl className="goal-grid">
                 <dt>Working on</dt>
-                <dd>{today.facts.plancheSwitched ? 'One-leg, half-straddle, band straddle' : 'One-leg and adv tuck'}</dd>
+                <dd>{today.facts.plancheSwitched ? 'One-leg, half-straddle, band straddle, leans' : 'One-leg, adv tuck, leans'}</dd>
                 {levels
                   .filter((p) => p.weekSeq === lastWeek)
                   .map((p) => (
@@ -84,27 +86,11 @@ function Maxes({ ctx }: { ctx: AppCtx }) {
             </InfoCard>
           );
         }
-        if (g.id === 'ntMuscleUp') {
-          const attempts = ctx.data.sessions.flatMap((s) => s.lines.filter((l) => l.line === 'ntMu' || l.line === 'testNtMu').flatMap((l) => l.attempts ?? []));
-          return (
-            <InfoCard key={g.id} g={g}>
-              <dl className="goal-grid">
-                <dt>Attempts</dt>
-                <dd>{today.facts.ntUnlocked ? 'Unlocked' : 'Not yet unlocked'}</dd>
-                <dt>Clean so far</dt>
-                <dd>
-                  {attempts.filter(Boolean).length} of {attempts.length}
-                </dd>
-                <Pair k="Target" v={g.target} />
-              </dl>
-            </InfoCard>
-          );
-        }
         if (g.id === 'abs') {
           return (
             <InfoCard key={g.id} g={g}>
               <div className="small stack" style={{ marginTop: 10 }}>
-                {(['declineCrunch', 'legRaise', 'dragonFlag', 'lSit', 'weightedCrunch'] as LineId[]).map((id) => (
+                {(['dragonFlag', 'weightedSitup', 'legRaise', 'windshieldWiper', 'lSit'] as LineId[]).map((id) => (
                   <div key={id}>{current(id)}</div>
                 ))}
               </div>
@@ -202,7 +188,12 @@ function byWeek(points: TestPoint[], lowerSide: boolean): { x: number; y: number
 
 // ---------- Sessions ----------
 
-const titleOf = (ctx: AppCtx, s: SessionLog) => ctx.today.fold.prescriptions[s.id]?.title ?? (s.key === 'extra' ? 'Easy handstand practice' : 'Session');
+/** The title a session had when it was done; sessions from the old plan keep their old names [P10]. */
+const titleOf = (ctx: AppCtx, s: SessionLog) =>
+  s.title ??
+  legacyTitle(s.key, s.lines) ??
+  ctx.today.fold.prescriptions[s.id]?.title ??
+  (s.key === 'extra' ? 'Easy handstand practice' : 'Session');
 
 function Sessions({ ctx, onOpen }: { ctx: AppCtx; onOpen: (id: string) => void }) {
   const sessions = [...ctx.data.sessions].sort((a, b) => b.startedAt - a.startedAt);
@@ -312,18 +303,18 @@ function SessionDetail({ ctx, session, onBack }: { ctx: AppCtx; session: Session
         onBack={onBack}
         backLabel="Logs"
         eyebrow={`${formatDate(session.date)} · ${formatDuration(sessionMs(session))}${session.finishedEarly ? ' · finished early' : ''}`}
-        title={presc?.title ?? 'Easy handstand practice'}
+        title={titleOf(ctx, session)}
       />
       <p className="small muted intro">Tap a set to fix a mis-tap. Everything after it is recomputed.</p>
 
-      <div className="stack">
+      <div className="stack detail-grid">
         {session.lines.map((r, li) => {
           const p = presc?.lines.find((l) => l.line === r.line);
           const o = outcomes?.find((x) => x.prescription.line === r.line);
           return (
             <div className="card" key={r.line}>
               <div className="row spread">
-                <strong>{p?.name ?? r.line}</strong>
+                <strong>{p?.name ?? lineLabel(r.line)}</strong>
                 {o && p?.progresses && (
                   <span className={`chip small-chip ${o.success ? 'good' : 'warn'}`}>{o.success ? '✓ clean' : '↻ repeat'}</span>
                 )}

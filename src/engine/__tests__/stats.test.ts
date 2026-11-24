@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ExerciseId, LineId } from '../../plan/types';
+import type { AnyLineId, ExerciseId } from '../../plan/types';
 import { addDays } from '../dates';
 import { computeStats, exerciseTotals, MAX_SESSION_MS, streak } from '../stats';
 import type { SessionLog } from '../types';
@@ -49,7 +49,8 @@ describe('streak [A06]', () => {
 });
 
 describe('exercise totals [A08]', () => {
-  const info: Partial<Record<LineId, { exercise: ExerciseId; perSide: boolean }>> = {
+  // flag, ntMu and weightedPullup are plan v1 lines: old sessions still add up [P10].
+  const info: Partial<Record<AnyLineId, { exercise: ExerciseId; perSide: boolean }>> = {
     hspuB1: { exercise: 'hspu', perSide: false },
     testHspu: { exercise: 'hspu', perSide: false },
     archer: { exercise: 'archerHspu', perSide: true },

@@ -67,13 +67,14 @@ describe('cycle: which day is today', () => {
       trainOn(input, addDays(d, i));
       return [t.walk.current.pos.week, t.walk.current.kind];
     });
+    // Abs days run as normal in deload and test weeks [P07].
     expect(kinds).toEqual([
       [8, 'deload'],
-      [8, 'deload'],
+      [8, 'training'],
       [8, 'off'],
       [8, 'testPush'],
-      [8, 'testPull'],
-      [8, 'testSkill'],
+      [8, 'training'],
+      [8, 'testPlanche'],
       [8, 'off'],
     ]);
   });

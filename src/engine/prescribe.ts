@@ -1,9 +1,10 @@
-import { blockOf, blockWeekOf, type DayKind, type WeekKind } from '../plan/blocks';
+import { ABS_DAYS, blockOf, blockWeekOf, type DayKind, type WeekKind } from '../plan/blocks';
 import { EXERCISES, STANDARDS } from '../plan/exercises';
 import { LINES } from '../plan/progression';
 import { DAYS, RIR_OVERRIDES, TEST_DAYS, type Slot, type SlotCtx } from '../plan/sessions';
 import { TEST_NOTES } from '../plan/tests';
 import type { LineId } from '../plan/types';
+import { ABS_WARMUP, WARMUP, type WarmupItem } from '../plan/warmup';
 import { deloadLine, plancheCut } from './deload';
 import { deriveFacts } from './facts';
 import type { LineCtx, SessionOptions, StateMap } from './rules';
@@ -16,7 +17,8 @@ export interface SessionPrescription {
   weekKind: WeekKind;
   weekSeq: number;
   title: string;
-  warmup: boolean;
+  /** Warm-up items: the 10 min push warm-up, the 5 min abs warm-up, or none. */
+  warmup: WarmupItem[];
   lines: LinePrescription[];
   notes: string[];
 }
@@ -55,7 +57,7 @@ const PROGRESS_KINDS: TargetKind[] = ['reps', 'hold', 'emom', 'total'];
 
 export function dayTitle(kind: DayKind, day: number): string {
   if (kind === 'off') return DAYS[day]!.name;
-  if (kind === 'testPush' || kind === 'testPull' || kind === 'testSkill') return TEST_DAYS[kind].name;
+  if (kind === 'testPush' || kind === 'testPlanche') return TEST_DAYS[kind].name;
   const t = DAYS[day]!;
   const title = `${t.name} (${t.focus})`;
   return kind === 'deload' ? `${t.name} · deload` : title;
@@ -63,21 +65,17 @@ export function dayTitle(kind: DayKind, day: number): string {
 
 function slotsFor(kind: DayKind, day: number): Slot[] {
   if (kind === 'off') return [];
-  if (kind === 'testPush' || kind === 'testPull' || kind === 'testSkill') return TEST_DAYS[kind].slots;
+  if (kind === 'testPush' || kind === 'testPlanche') return TEST_DAYS[kind].slots;
   return DAYS[day]!.slots;
 }
 
-function toPrescription(id: LineId, t: Target, slot: Slot, dayKind: DayKind, input: PlanInput): LinePrescription {
+function toPrescription(id: LineId, t: Target, slot: Slot, dayKind: DayKind): LinePrescription {
   const ex = EXERCISES[t.exercise];
   const def = LINES[id];
-  // Flag holds become two holds per set when you flag on both sides [D34].
-  const bilateral =
-    t.bilateral ?? (ex.sided && input.settings.flagSides === 'both' && t.kind === 'hold' && !t.side ? 'side' : undefined);
   const counts = dayKind === 'training' || slot.keepInDeload === true;
   const progresses = def.progressive && PROGRESS_KINDS.includes(t.kind) && counts;
   return {
     ...t,
-    bilateral,
     line: id,
     name: t.name ?? ex.name,
     // A working-set cue ("~65% of your max") is wrong on a max attempt: show the standard that ends it.
@@ -88,7 +86,6 @@ function toPrescription(id: LineId, t: Target, slot: Slot, dayKind: DayKind, inp
     askEffort: progresses && !!t.rateable,
     progresses,
     isTest: t.kind === 'maxHold' || t.kind === 'amrap' || id.startsWith('test'),
-    askBarHeight: slot.askBarHeight,
     askEndedBy: slot.askEndedBy,
     endOnNotClean: id === 'pushup90',
     notCleanLabel: ex.notCleanLabel,
@@ -98,7 +95,7 @@ function toPrescription(id: LineId, t: Target, slot: Slot, dayKind: DayKind, inp
 /** Day 3's optional easy handstand practice as a one-line session, logged as 'extra' [D63]. */
 export function extraPracticePrescription(day: TimelineDay, states: StateMap, input: PlanInput): SessionPrescription {
   const t = LINES.practiceShort.target(states.practiceShort, makeCtx(day, states, input))!;
-  const line = toPrescription('practiceShort', t, { line: 'practiceShort', rest: 0 }, 'training', input);
+  const line = toPrescription('practiceShort', t, { line: 'practiceShort', rest: 0 }, 'training');
   return {
     key: 'extra',
     pos: day.pos,
@@ -106,7 +103,7 @@ export function extraPracticePrescription(day: TimelineDay, states: StateMap, in
     weekKind: day.weekKind,
     weekSeq: day.weekSeq,
     title: 'Easy handstand practice',
-    warmup: false,
+    warmup: [],
     lines: [{ ...line, restAfterSec: 0, progresses: false, askEffort: false }],
     notes: [],
   };
@@ -130,7 +127,7 @@ export function prescribeDay(
     const t = LINES[id].target(states[id], { ...ctx, slotSets: slot.sets });
     if (!t) continue;
     ctx.prior[id] = t;
-    let p: LinePrescription | null = toPrescription(id, t, slot, day.kind, input);
+    let p: LinePrescription | null = toPrescription(id, t, slot, day.kind);
     if (deload && !slot.keepInDeload) p = slot.maxAttempt ? null : deloadLine(p);
     if (p && pain && slot.planche) p = plancheCut(p);
     if (p) lines.push(p);
@@ -139,7 +136,7 @@ export function prescribeDay(
 
   const notes: string[] = [];
   if (day.kind.startsWith('test')) notes.push(...TEST_NOTES);
-  if (deload) notes.push('Deload: same exercises, half the sets, RIR 4, no max attempts. Abs and handstand practice as normal.');
+  if (deload) notes.push('Deload: same exercises, half the sets, RIR 4, no max attempts. Handstand practice and L-sits as normal.');
   if (pain && lines.some((l) => l.note?.includes('pain rule'))) notes.push('Planche pain rule active: planche volume cut by 50%.');
 
   return {
@@ -149,7 +146,7 @@ export function prescribeDay(
     weekKind: day.weekKind,
     weekSeq: day.weekSeq,
     title: dayTitle(day.kind, day.pos.day),
-    warmup: lines.length > 0,
+    warmup: lines.length === 0 ? [] : ABS_DAYS.includes(day.pos.day) ? ABS_WARMUP : WARMUP,
     lines,
     notes,
   };

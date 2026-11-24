@@ -20,6 +20,7 @@ export type ExerciseId =
   | 'plancheHalfStraddle'
   | 'plancheBandStraddle'
   | 'plancheLight'
+  | 'plancheLean'
   | 'pushup90'
   | 'hold90'
   | 'negative90'
@@ -27,6 +28,12 @@ export type ExerciseId =
   | 'hspu'
   | 'pseudoPlanchePushup'
   | 'dips'
+  | 'dragonFlag'
+  | 'weightedSitup'
+  | 'legRaise'
+  | 'windshieldWiper'
+  | 'lSit'
+  // Plan v1 only (pull days, flag, old abs). Kept so old logs still show names and totals.
   | 'highPull'
   | 'weightedMu'
   | 'ntMu'
@@ -43,11 +50,8 @@ export type ExerciseId =
   | 'flagNegative'
   | 'flagStraightBar'
   | 'declineCrunch'
-  | 'legRaise'
   | 'dragonFlagNeg'
-  | 'dragonFlag'
   | 'abWheel'
-  | 'lSit'
   | 'weightedCrunch';
 
 export type ExerciseType = 'reps' | 'hold' | 'perSideReps' | 'perLegHold' | 'emom' | 'practice' | 'attempts';
@@ -56,31 +60,19 @@ export interface Exercise {
   id: ExerciseId;
   name: string;
   type: ExerciseType;
-  /** The short note from the PDF session tables. */
+  /** The short note shown under the instruction. */
   cue: string;
   standard: StandardKey;
   weighted?: boolean;
-  /** Flag family: done on one side, or both when Settings says so. */
-  sided?: boolean;
   /** How a rep that misses the standard is logged (PDF rep standards). */
   notCleanLabel?: string;
 }
 
-export type GoalId =
-  | 'hspu'
-  | 'pushup90'
-  | 'archer'
-  | 'handstand'
-  | 'frontLever'
-  | 'flag'
-  | 'muscleUp'
-  | 'ntMuscleUp'
-  | 'planche'
-  | 'abs';
+export type GoalId = 'hspu' | 'pushup90' | 'archer' | 'handstand' | 'planche' | 'abs';
 
-/** Progression lines. One exercise can have several lines (HSPU per block) and one line can change exercise (stages). */
+/** Progression lines of the current plan (push only, plus abs). One exercise can have several lines (HSPU per block). */
 export type LineId =
-  // Day 1
+  // Push A (Day 1)
   | 'handstand'
   | 'plancheOneLeg'
   | 'plancheAdvTuck'
@@ -90,7 +82,40 @@ export type LineId =
   | 'archer'
   | 'archerAssisted'
   | 'pseudoPlanche'
-  // Day 2
+  // Push B (Day 4)
+  | 'handstandMax'
+  | 'plancheLean'
+  | 'hspuB1'
+  | 'hspuB2'
+  | 'hspuB3'
+  | 'hold90'
+  | 'negative90'
+  | 'dips'
+  // Push C (Day 6) and the Day 3 extra
+  | 'handstandPractice'
+  | 'practiceShort'
+  | 'chestToWall'
+  | 'plancheLight'
+  | 'hspuEasy'
+  | 'lSit'
+  // Abs (Days 2 and 5)
+  | 'dragonFlag'
+  | 'weightedSitup'
+  | 'legRaise'
+  | 'windshieldWiper'
+  // Tests
+  | 'testHandstand'
+  | 'test90'
+  | 'testArcherL'
+  | 'testArcherR'
+  | 'testHspu'
+  | 'testPlancheHalfStraddle'
+  | 'testPlancheOneLegL'
+  | 'testPlancheOneLegR'
+  | 'testPlancheAdvTuck';
+
+/** Lines of plan v1 that are gone (pull days, flag, old abs). They only appear in old logs [P10]. */
+export type LegacyLineId =
   | 'ntMu'
   | 'highPull'
   | 'weightedMu'
@@ -99,15 +124,6 @@ export type LineId =
   | 'weightedPullup'
   | 'flag'
   | 'flagBalance2'
-  // Day 4
-  | 'handstandMax'
-  | 'hspuB1'
-  | 'hspuB2'
-  | 'hspuB3'
-  | 'hold90'
-  | 'negative90'
-  | 'dips'
-  // Day 5
   | 'muEmom'
   | 'muTotal30'
   | 'muTotal40'
@@ -117,31 +133,15 @@ export type LineId =
   | 'flagStraddle'
   | 'flagBalance5'
   | 'flagNegative'
-  // Day 6 and Day 3
-  | 'handstandPractice'
-  | 'practiceShort'
-  | 'chestToWall'
-  | 'plancheLight'
   | 'flagStraightBar'
-  // Abs
   | 'declineCrunch'
-  | 'legRaise'
-  | 'dragonFlag'
   | 'abWheel'
-  | 'lSit'
   | 'weightedCrunch'
-  // Tests
-  | 'testHandstand'
-  | 'test90'
-  | 'testArcherL'
-  | 'testArcherR'
-  | 'testHspu'
   | 'testFrontLever'
   | 'testMuscleUp'
   | 'testFlag'
   | 'testFlagOther'
-  | 'testPlancheHalfStraddle'
-  | 'testPlancheOneLegL'
-  | 'testPlancheOneLegR'
-  | 'testPlancheAdvTuck'
   | 'testNtMu';
+
+/** Any line a stored session can contain. */
+export type AnyLineId = LineId | LegacyLineId;

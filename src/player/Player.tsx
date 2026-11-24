@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { saveLive } from '../db/repo';
 import type { AppSettings } from '../db/schema';
+import { describeTarget } from '../engine/describe';
 import { stepLabel, type Step } from '../engine/steps';
 import type { SessionLog } from '../engine/types';
 import { EFFORT_RULES, STANDARDS } from '../plan/exercises';
@@ -50,12 +51,15 @@ export function Player({
   settings,
   needsGesture,
   onFinish,
+  pc = false,
 }: {
   initial: LiveSession;
   settings: AppSettings;
   /** Resumed after a reload: audio and the screen lock need one tap to come back. */
   needsGesture: boolean;
   onFinish: (log: SessionLog) => void;
+  /** PC view: session outline beside the timer, keyboard hints on the buttons [P12]. */
+  pc?: boolean;
 }) {
   const [s, setS] = useState(initial);
   const [menu, setMenu] = useState(false);
@@ -68,6 +72,43 @@ export function Player({
   const finished = useRef(false);
 
   const dispatch = (a: Action) => setS((cur) => reduce(cur, a, Date.now()));
+  const live = useRef(s);
+  live.current = s;
+
+  // Keyboard: Space or Enter does the main action of every step; see keyAction [P12].
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      const main = e.key === ' ' || e.key === 'Enter';
+      if (gate) {
+        if (main) {
+          e.preventDefault();
+          startGesture(settings);
+          setGate(false);
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setMenu((m) => !m);
+        return;
+      }
+      if (menu) return;
+      if ((e.key === '?' || e.key === 'h') && live.current.phase.k !== 'ask') {
+        setHow((x) => !x);
+        return;
+      }
+      const a = keyAction(live.current, e.key);
+      if (!a) return;
+      e.preventDefault();
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      dispatch(a);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [gate, menu, settings]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Timers: compare timestamps on every frame.
   useEffect(() => {
@@ -111,7 +152,9 @@ export function Player({
   const progress = (s.index / s.steps.length) * 100;
 
   return (
-    <div className={`player phase-${phaseClass(p.k)}`}>
+    <div className={`player phase-${phaseClass(p.k)} ${pc ? 'player-pc' : ''}`}>
+      {pc && <Outline s={s} />}
+      <div className="player-stage">
       {(p.k === 'hold' || p.k === 'stopwatch') && (
         <button className="tap-anywhere" aria-label="Stop" onPointerDown={() => dispatch({ type: 'stop' })} />
       )}
@@ -157,7 +200,9 @@ export function Player({
       </div>
 
       <div className="player-bottom" style={{ position: 'relative', zIndex: 2 }}>
-        <Bottom s={s} st={st} dispatch={dispatch} />
+        <Bottom s={s} st={st} dispatch={dispatch} pc={pc} />
+        {pc && <div className="keys-help">{keysHelp(s)}</div>}
+      </div>
       </div>
 
       {menu && (
@@ -378,13 +423,13 @@ function Ask({ q, dispatch }: { q: 'effort' | 'barHeight' | 'endedBy'; dispatch:
       <div className="stack" style={{ width: '100%', maxWidth: 420 }}>
         <div className="big">How was it?</div>
         <button className="btn btn-block btn-big" onClick={() => dispatch({ type: 'answer', q: 'effort', value: 'easy' })}>
-          Easy
+          Easy <kbd className="pc-only">1</kbd>
         </button>
         <button className="btn btn-block btn-big btn-primary" onClick={() => dispatch({ type: 'answer', q: 'effort', value: 'right' })}>
-          Right
+          Right <kbd className="pc-only">2</kbd>
         </button>
         <button className="btn btn-block btn-big" onClick={() => dispatch({ type: 'answer', q: 'effort', value: 'hard' })}>
-          Hard
+          Hard <kbd className="pc-only">3</kbd>
         </button>
         <div className="next">Easy: more left than the RIR. Hard: past it, or grinding. Hard repeats next time.</div>
       </div>
@@ -412,23 +457,24 @@ function Ask({ q, dispatch }: { q: 'effort' | 'barHeight' | 'endedBy'; dispatch:
     <div className="stack" style={{ width: '100%', maxWidth: 420 }}>
       <div className="big">What ended it?</div>
       <button className="btn btn-block btn-big" onClick={() => dispatch({ type: 'answer', q: 'endedBy', value: 'balance' })}>
-        Balance
+        Balance <kbd className="pc-only">1</kbd>
       </button>
       <button className="btn btn-block btn-big" onClick={() => dispatch({ type: 'answer', q: 'endedBy', value: 'shoulders' })}>
-        Shoulders
+        Shoulders <kbd className="pc-only">2</kbd>
       </button>
     </div>
   );
 }
 
-function Bottom({ s, st, dispatch }: { s: LiveSession; st: Step; dispatch: (a: Action) => void }): ReactNode {
+function Bottom({ s, st, dispatch, pc }: { s: LiveSession; st: Step; dispatch: (a: Action) => void; pc: boolean }): ReactNode {
   const p = s.phase;
+  const k = (key: string) => (pc ? <kbd>{key}</kbd> : null);
   switch (p.k) {
     case 'warmup':
       return (
         <div className="secondary-row">
           <button className="btn btn-small" onClick={() => dispatch({ type: 'skip' })}>
-            Next item
+            Next item {k('Space')}
           </button>
           <button className="btn btn-small" onClick={() => dispatch({ type: 'skipWarmup' })}>
             Skip warm-up
@@ -442,10 +488,10 @@ function Bottom({ s, st, dispatch }: { s: LiveSession; st: Step; dispatch: (a: A
         <>
           <div className="secondary-row">
             <button className="btn btn-small" onClick={() => dispatch({ type: 'addRest' })}>
-              +15 s
+              +15 s {k('+')}
             </button>
             <button className="btn btn-small" onClick={() => dispatch({ type: 'skip' })}>
-              Skip
+              Skip {k('Space')}
             </button>
           </div>
         </>
@@ -454,7 +500,7 @@ function Bottom({ s, st, dispatch }: { s: LiveSession; st: Step; dispatch: (a: A
       return (
         <div className="secondary-row">
           <button className="btn btn-small" onClick={() => dispatch({ type: 'skip' })}>
-            Start now
+            Start now {k('Space')}
           </button>
         </div>
       );
@@ -462,11 +508,11 @@ function Bottom({ s, st, dispatch }: { s: LiveSession; st: Step; dispatch: (a: A
       return (
         <>
           <button className="btn btn-primary btn-block btn-big" onClick={() => dispatch({ type: 'done' })}>
-            DONE
+            DONE {k('Space')}
           </button>
           <div className="secondary-row">
             <button className="btn btn-ghost" onClick={() => dispatch({ type: 'less' })}>
-              Less / not clean
+              Less / not clean {k('L')}
             </button>
           </div>
         </>
@@ -475,10 +521,10 @@ function Bottom({ s, st, dispatch }: { s: LiveSession; st: Step; dispatch: (a: A
       return (
         <>
           <button className="btn btn-primary btn-block btn-big" onClick={() => dispatch({ type: 'confirm' })}>
-            SAVE
+            SAVE {k('Space')}
           </button>
           <button className="btn btn-ghost" onClick={() => dispatch({ type: 'back' })}>
-            Back
+            Back {k('B')}
           </button>
         </>
       );
@@ -486,11 +532,11 @@ function Bottom({ s, st, dispatch }: { s: LiveSession; st: Step; dispatch: (a: A
       return (
         <div className="secondary-row">
           <button className="btn btn-small" onClick={() => dispatch({ type: 'missed' })}>
-            Missed
+            Missed {k('M')}
           </button>
           {st.kind === 'emom' && st.endOnNotClean && (
             <button className="btn btn-small btn-danger" onClick={() => dispatch({ type: 'partial' })}>
-              {st.notCleanLabel ?? 'Not clean'}
+              {st.notCleanLabel ?? 'Not clean'} {k('P')}
             </button>
           )}
         </div>
@@ -498,13 +544,13 @@ function Bottom({ s, st, dispatch }: { s: LiveSession; st: Step; dispatch: (a: A
     case 'total':
       return (
         <button className="btn btn-primary btn-block btn-big" onClick={() => dispatch({ type: 'confirm' })}>
-          SAVE SET
+          SAVE SET {k('Space')}
         </button>
       );
     case 'count':
       return (
         <button className="btn btn-primary btn-block btn-big" onClick={() => dispatch({ type: 'confirm' })}>
-          SAVE
+          SAVE {k('Space')}
         </button>
       );
     case 'practice':
@@ -519,14 +565,132 @@ function Bottom({ s, st, dispatch }: { s: LiveSession; st: Step; dispatch: (a: A
       return (
         <div className="two-col">
           <button className="btn btn-big" onClick={() => dispatch({ type: 'attempt', ok: false })}>
-            No
+            No {k('N')}
           </button>
           <button className="btn btn-big btn-primary" onClick={() => dispatch({ type: 'attempt', ok: true })}>
-            Yes
+            Yes {k('Y')}
           </button>
         </div>
       );
     default:
       return st.kind === 'rest' ? <div className="next">{stepLabel(st)}</div> : null;
   }
+}
+
+/** Keyboard shortcuts for every step [P12]. Space or Enter is always the main action. */
+export function keyAction(s: LiveSession, key: string): Action | null {
+  const p = s.phase;
+  const st = s.steps[s.index];
+  const main = key === ' ' || key === 'Enter';
+  const k = key.toLowerCase();
+  switch (p.k) {
+    case 'warmup':
+      return main ? { type: 'skip' } : null;
+    case 'rest':
+    case 'totalRest':
+    case 'attemptRest':
+      if (main || k === 's') return { type: 'skip' };
+      if (key === '+' || key === '=') return { type: 'addRest' };
+      return null;
+    case 'ready':
+      return main ? { type: 'skip' } : null;
+    case 'hold':
+    case 'stopwatch':
+      return main ? { type: 'stop' } : null;
+    case 'reps':
+      if (main) return { type: 'done' };
+      if (k === 'l') return { type: 'less' };
+      return null;
+    case 'adjust': {
+      if (main) return { type: 'confirm' };
+      if (k === 'b' || key === 'Backspace') return { type: 'back' };
+      if (k === 'c') return { type: 'adjust', clean: !p.clean };
+      const max = st?.kind === 'reps' ? st.reps : p.reps;
+      if (key === 'ArrowUp' || key === 'ArrowRight') return { type: 'adjust', reps: Math.min(max, p.reps + 1) };
+      if (key === 'ArrowDown' || key === 'ArrowLeft') return { type: 'adjust', reps: Math.max(0, p.reps - 1) };
+      return null;
+    }
+    case 'emom':
+      if (k === 'm') return { type: 'missed' };
+      if (k === 'p' && st?.kind === 'emom' && st.endOnNotClean) return { type: 'partial' };
+      return null;
+    case 'total':
+    case 'count': {
+      if (main) return { type: 'confirm' };
+      const max = p.k === 'total' && st?.kind === 'totalReps' ? st.total : Infinity;
+      if (key === 'ArrowUp' || key === 'ArrowRight') return { type: 'count', value: Math.min(max, p.value + 1) };
+      if (key === 'ArrowDown' || key === 'ArrowLeft') return { type: 'count', value: Math.max(0, p.value - 1) };
+      return null;
+    }
+    case 'attempt':
+      if (k === 'y') return { type: 'attempt', ok: true };
+      if (k === 'n') return { type: 'attempt', ok: false };
+      return null;
+    case 'ask': {
+      const q = p.queue[0];
+      if (q === 'effort') {
+        if (key === '1' || k === 'e') return { type: 'answer', q: 'effort', value: 'easy' };
+        if (key === '2' || k === 'r') return { type: 'answer', q: 'effort', value: 'right' };
+        if (key === '3' || k === 'h') return { type: 'answer', q: 'effort', value: 'hard' };
+      }
+      if (q === 'endedBy') {
+        if (key === '1' || k === 'b') return { type: 'answer', q: 'endedBy', value: 'balance' };
+        if (key === '2' || k === 's') return { type: 'answer', q: 'endedBy', value: 'shoulders' };
+      }
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
+function keysHelp(s: LiveSession): string {
+  switch (s.phase.k) {
+    case 'rest':
+    case 'totalRest':
+    case 'attemptRest':
+      return 'Space: skip rest · +: 15 s more · Esc: menu';
+    case 'reps':
+      return 'Space: done · L: fewer reps or not clean · Esc: menu';
+    case 'adjust':
+      return '↑ ↓: reps · C: clean · Space: save · B: back';
+    case 'total':
+    case 'count':
+      return '↑ ↓: reps · Space: save · Esc: menu';
+    case 'hold':
+    case 'stopwatch':
+      return 'Space: stop the hold early · Esc: menu';
+    case 'emom':
+      return 'M: missed round · Esc: menu';
+    case 'ask':
+      return 'Number keys answer';
+    default:
+      return 'Space: next · H: how to do it · Esc: menu';
+  }
+}
+
+/** PC view: the whole session beside the timer, current exercise highlighted [P12]. */
+function Outline({ s }: { s: LiveSession }) {
+  const cur = currentLine(s);
+  return (
+    <aside className="player-outline" aria-label="Session">
+      <div className="eyebrow">Session</div>
+      <div className="outline-title">{s.prescription.title}</div>
+      <ol>
+        {s.prescription.lines.map((l, i) => {
+          const r = s.results[i];
+          const state = i === cur ? 'now' : r && r.status !== 'skipped' ? 'done' : cur !== undefined && i < cur ? 'missed' : 'next';
+          return (
+            <li key={l.line} className={`outline-${state}`}>
+              <span className="outline-n num">{state === 'done' ? '✓' : i + 1}</span>
+              <span className="outline-main">
+                <span className="outline-name">{l.name}</span>
+                <span className="small muted num">{describeTarget(l)}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </aside>
+  );
 }

@@ -7,6 +7,7 @@ import { DAYS } from '../plan/sessions';
 import type { Today } from '../engine/index';
 import type { Stats } from '../engine/stats';
 import type { EngineEvent, EngineInput, TimelineDay } from '../engine/types';
+import type { View, ViewPref } from './view';
 
 export const DAY_MS = 86_400_000;
 
@@ -28,6 +29,10 @@ export interface AppCtx {
   addEvent: (e: EngineEvent) => Promise<void>;
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>;
   openSettings: () => void;
+  /** PC or phone layout [P12]. */
+  view: View;
+  viewPref: ViewPref;
+  setViewPref: (p: ViewPref) => void;
 }
 
 function readOffset(): number {

@@ -1,6 +1,5 @@
 // Banners on Today (PLAN_SPEC §12, §13, brief §10–12).
 import { GTG_BLOCK_WEEKS } from '../plan/gtg';
-import type { Facts } from '../plan/sessions';
 import type { WalkResult } from './cycle';
 import { addDays, daysBetween, localDate, startOfLocalDate, type LocalDate } from './dates';
 import { dropTrigger, type FoldResult } from './progression';
@@ -10,14 +9,13 @@ export type Alert =
   | { kind: 'checkIn'; weekSeq: number }
   | { kind: 'deload'; reason: string }
   | { kind: 'longBreak'; days: number }
-  | { kind: 'unlock' }
   | { kind: 'backup' }
   | { kind: 'gtgAsk' }
   | { kind: 'cycleComplete' };
 
 export const LONG_BREAK_DAYS = 14;
 
-export function computeAlerts(input: EngineInput, w: WalkResult, f: FoldResult, facts: Facts, today: LocalDate): Alert[] {
+export function computeAlerts(input: EngineInput, w: WalkResult, f: FoldResult, today: LocalDate): Alert[] {
   const alerts: Alert[] = [];
   const dismissedSince = (what: AlertKind, t: number) =>
     input.events.some((e) => e.type === 'dismiss' && e.what === what && e.at >= t);
@@ -62,12 +60,8 @@ export function computeAlerts(input: EngineInput, w: WalkResult, f: FoldResult, 
     if (days >= LONG_BREAK_DAYS && !handled) alerts.push({ kind: 'longBreak', days });
   }
 
-  if (facts.ntUnlocked && !input.events.some((e) => e.type === 'dismiss' && e.what === 'unlock')) {
-    alerts.push({ kind: 'unlock' });
-  }
-
   // After each test week, suggest a backup once.
-  const lastTest = [...w.done].reverse().find((d) => d.kind === 'testSkill' && d.session);
+  const lastTest = [...w.done].reverse().find((d) => d.kind === 'testPlanche' && d.session);
   if (lastTest && !dismissedSince('backup', lastTest.session!.finishedAt)) alerts.push({ kind: 'backup' });
 
   // GTG: ask whether to keep it after every 4 loading weeks with GTG on [D54].

@@ -1,7 +1,7 @@
 // Turns a session prescription into the ordered steps the player renders (brief §4).
 import { EXERCISES } from '../plan/exercises';
 import type { StandardKey } from '../plan/types';
-import { WARMUP, type WarmupItem } from '../plan/warmup';
+import type { WarmupItem } from '../plan/warmup';
 import type { SessionPrescription } from './prescribe';
 import type { LinePrescription, Side } from './types';
 
@@ -65,7 +65,6 @@ export type Step =
 
 const sideLabel = (p: LinePrescription, side: Side) => {
   const legs = p.bilateral === 'leg' || EXERCISES[p.exercise].type === 'perLegHold';
-  if (p.line === 'testFlagOther') return 'OTHER SIDE';
   return `${side === 'L' ? 'LEFT' : 'RIGHT'} ${legs ? 'LEG' : 'SIDE'}`;
 };
 
@@ -188,7 +187,7 @@ export function stepLabel(s: Step): string {
 
 export function buildSteps(presc: SessionPrescription): Step[] {
   const steps: Step[] = [];
-  if (presc.warmup) steps.push({ kind: 'warmup', items: WARMUP });
+  if (presc.warmup.length) steps.push({ kind: 'warmup', items: presc.warmup });
   presc.lines.forEach((p, i) => {
     steps.push(...workSteps(p, i));
     if (i < presc.lines.length - 1 && p.restAfterSec > 0) {

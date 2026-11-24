@@ -33,7 +33,7 @@ export interface SyncRow {
   value: unknown;
 }
 
-/** GTG ticks for one date: rows × [muscle-up, HSPU]. */
+/** GTG ticks for one date: rows × [muscle-up (plan v1, unused), HSPU]. */
 export interface GtgRow {
   date: LocalDate;
   ticks: boolean[][];
