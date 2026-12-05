@@ -39,8 +39,11 @@ export interface GtgRow {
   ticks: boolean[][];
 }
 
-/** Also the schemaVersion written into every snapshot [A15]. */
-export const DB_VERSION = 2;
+/**
+ * Also the schemaVersion written into every snapshot [A15]. 3: sessions carry the plan they were
+ * done under [Q12], so an older app refuses these backups instead of misreading them.
+ */
+export const DB_VERSION = 3;
 
 export class CaliDB extends Dexie {
   kv!: Table<KvRow, string>;
@@ -61,7 +64,9 @@ export class CaliDB extends Dexie {
       live: 'id',
       gtg: 'date',
     });
-    this.version(DB_VERSION).stores({ sync: 'key' });
+    this.version(2).stores({ sync: 'key' });
+    // No table change: version 3 only marks the snapshot format (SessionLog.plan).
+    this.version(DB_VERSION).stores({});
   }
 }
 

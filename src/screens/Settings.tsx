@@ -105,7 +105,7 @@ export function SettingsScreen({ ctx, onBack }: { ctx: AppCtx; onBack: () => voi
       <section>
       <h2>Training</h2>
       <div className="card">
-        {toggle('gtg', 'GTG on Day 3', 'Optional wall HSPU sets through the day. Never in deload or test weeks.')}
+        {toggle('gtg', 'GTG on Day 4', 'Optional wall HSPU sets through the day of Abs B. Never in deload or test weeks.')}
         <div className="field" style={{ marginTop: 8 }}>
           <label>Smallest plate</label>
           {choice<AppSettings['plateIncrement']>(

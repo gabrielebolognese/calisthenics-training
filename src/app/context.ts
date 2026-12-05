@@ -3,7 +3,7 @@ import type { AppData } from '../db/repo';
 import type { AppSettings } from '../db/schema';
 import { localDate } from '../engine/dates';
 import { blockOf } from '../plan/blocks';
-import { DAYS } from '../plan/sessions';
+import { planDay } from '../plan/plans';
 import type { Today } from '../engine/index';
 import type { Stats } from '../engine/stats';
 import type { EngineEvent, EngineInput, TimelineDay } from '../engine/types';
@@ -78,7 +78,7 @@ export function useClock(): number {
 
 /** "Block 1 · Week 3 · Day 4: Push B" (brief §10). */
 export function positionLabel(day: TimelineDay): string {
-  return `${positionShort(day)}: ${DAYS[day.pos.day]!.name}`;
+  return `${positionShort(day)}: ${planDay(day.plan, day.pos.day).name}`;
 }
 
 /** "Block 1 · Week 3 · Day 4". */

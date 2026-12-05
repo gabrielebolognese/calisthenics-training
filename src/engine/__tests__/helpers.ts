@@ -15,7 +15,7 @@ import type {
 } from '../types';
 
 /** A Monday. */
-export const START: LocalDate = '2026-10-19';
+export const START: LocalDate = '2027-01-04';
 
 export function noon(d: LocalDate): number {
   const [y, m, day] = d.split('-').map(Number) as [number, number, number];
@@ -133,6 +133,7 @@ export function trainOn(
     date,
     startedAt: noon(date),
     finishedAt: noon(date) + 3_600_000,
+    plan: t.prescription.plan,
     lines,
   };
   input.sessions.push(s);

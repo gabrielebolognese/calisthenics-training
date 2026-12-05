@@ -89,7 +89,7 @@ export type StageRule =
       start: number;
       cap: number;
       step?: number;
-      bilateral?: 'leg';
+      bilateral?: 'leg' | 'arm';
       /** restart: back to start (a lighter band, a further lean). Default: hold. */
       onTop?: 'restart';
       /** Note shown after the first restart, given the restart count. */
@@ -152,7 +152,9 @@ export function stagedLine(id: LineId, stages: StageDef[], opts: StagedOpts = {}
       }
       if (r.type === 'time') {
         const restartNote = s.restarts > 0 && r.restartNote ? r.restartNote(s.restarts) : note;
-        return { ...base, note: restartNote, kind: 'hold', seconds: repeat(r.sets, s.seconds!), bilateral: r.bilateral, rateable: false };
+        // A calibrating hold asks Easy/Right/Hard until its start is set [Q10].
+        const rateable = !!opts.calibrate && !s.calibrated;
+        return { ...base, note: restartNote, kind: 'hold', seconds: repeat(r.sets, s.seconds!), bilateral: r.bilateral, rateable };
       }
       return { ...base, ...r.target, rateable: st.next === 'easy' };
     },
@@ -170,6 +172,7 @@ export function stagedLine(id: LineId, stages: StageDef[], opts: StagedOpts = {}
       if (opts.calibrate && !s.calibrated && effort === 'easy') {
         if (r.type === 'dp' && r.onTop === 'addLoad') return keep({ ...s, load: (s.load ?? 0) + loadStep });
         if (hasNext) return keep(startStage(s.stage + 1));
+        if (r.type === 'time') return keep({ ...s, seconds: Math.min(r.cap, s.seconds! + 3 * (r.step ?? 1)) });
       }
       if (st.next === 'easy') {
         return keep(effort === 'easy' && hasNext ? startStage(s.stage + 1) : s);

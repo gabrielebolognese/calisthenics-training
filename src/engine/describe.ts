@@ -11,7 +11,7 @@ export function describeTarget(t: Target): string {
       return `${load}${sameOrList(t.reps!)}${t.perSide ? ' per side' : ''}`;
     }
     case 'hold': {
-      const per = t.bilateral === 'leg' ? ' per leg' : t.bilateral === 'side' ? ' per side' : '';
+      const per = t.bilateral === 'leg' ? ' per leg' : t.bilateral === 'side' ? ' per side' : t.bilateral === 'arm' ? ' per arm' : '';
       return `${sameOrList(t.seconds!, ' s')}${per}`;
     }
     case 'emom': {
@@ -24,8 +24,11 @@ export function describeTarget(t: Target): string {
       return `${t.practiceMinutes} min`;
     case 'attempts':
       return `${t.attempts} attempts`;
-    case 'maxHold':
+    case 'maxHold': {
+      const n = t.attempts ?? 1;
+      if (n > 1) return t.bilateral ? `${n} max holds per arm` : `Max hold, best of ${n}`;
       return 'Max hold';
+    }
     case 'amrap':
       return 'Max reps';
   }

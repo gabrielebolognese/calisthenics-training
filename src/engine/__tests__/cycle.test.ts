@@ -25,21 +25,17 @@ describe('cycle: which day is today', () => {
     expect(todayAt(input, addDays(START, 1)).walk.status).toBe('due');
   });
 
-  it('off days complete when their date ends (Day 2 Monday → Day 3 Tuesday → Day 4 Wednesday)', () => {
+  it('no off days in the current plan: a day you rest just waits for you [Q02]', () => {
     const input = makeInput();
-    const mon = addDays(START, 7);
     trainOn(input, START); // Day 1
-    trainOn(input, mon); // Day 2 a week later (missed days just wait)
-    const tue = todayAt(input, addDays(mon, 1));
-    expect(tue.walk.current.pos.day).toBe(3);
-    expect(tue.walk.current.kind).toBe('off');
-    expect(tue.walk.status).toBe('due');
-    const wed = todayAt(input, addDays(mon, 2));
-    expect(wed.walk.current.pos.day).toBe(4);
-    // Missing Wednesday: Thursday still shows Day 4.
-    const thu = todayAt(input, addDays(mon, 3));
-    expect(thu.walk.current.pos.day).toBe(4);
+    const tue = todayAt(input, addDays(START, 1));
+    expect(tue.walk.current.pos.day).toBe(2);
+    // Resting Tuesday and Wednesday: Thursday still shows Day 2, nothing is lost.
+    const thu = todayAt(input, addDays(START, 3));
+    expect(thu.walk.current.pos.day).toBe(2);
+    expect(thu.walk.current.kind).toBe('training');
     expect(thu.walk.status).toBe('due');
+    for (let d = 1; d <= 7; d++) expect(thu.strip[d - 1]!.day).toBe(d);
   });
 
   it('a missed training day is not skipped', () => {
@@ -67,15 +63,15 @@ describe('cycle: which day is today', () => {
       trainOn(input, addDays(d, i));
       return [t.walk.current.pos.week, t.walk.current.kind];
     });
-    // Abs days run as normal in deload and test weeks [P07].
+    // Abs days run as normal in deload and test weeks [P07]; each push day tests its own skill [Q11].
     expect(kinds).toEqual([
-      [8, 'deload'],
-      [8, 'training'],
-      [8, 'off'],
       [8, 'testPush'],
       [8, 'training'],
+      [8, 'testBalance'],
+      [8, 'training'],
       [8, 'testPlanche'],
-      [8, 'off'],
+      [8, 'training'],
+      [8, 'deload'],
     ]);
   });
 

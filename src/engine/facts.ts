@@ -1,5 +1,5 @@
 import type { HandstandState } from '../plan/progression';
-import type { Facts } from '../plan/sessions';
+import type { Facts } from '../plan/slots';
 import type { StagedState, StateMap } from './rules';
 
 export function deriveFacts(states: StateMap): Facts {

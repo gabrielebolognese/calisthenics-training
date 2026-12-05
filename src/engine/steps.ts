@@ -7,6 +7,8 @@ import type { LinePrescription, Side } from './types';
 
 /** Pause between the two legs (or sides) of one set [D01]. */
 export const SWITCH_REST = 10;
+/** Pause between the left and right arm of one max-hold round (weight shifts, one-arm tests). */
+export const ARM_SWITCH_REST = 30;
 
 interface StepBase {
   /** Index into prescription.lines. */
@@ -19,7 +21,16 @@ interface StepBase {
 }
 
 export type WorkStep =
-  | (StepBase & { kind: 'hold'; seconds: number; set: number; sets: number; side?: Side; sideLabel?: string })
+  | (StepBase & {
+      kind: 'hold';
+      seconds: number;
+      set: number;
+      sets: number;
+      side?: Side;
+      sideLabel?: string;
+      /** Last hold of a calibrating line: asks Easy/Right/Hard [Q10]. */
+      askEffort: boolean;
+    })
   | (StepBase & {
       kind: 'reps';
       reps: number;
@@ -53,10 +64,17 @@ export type WorkStep =
       lastSetsUsed?: number;
       askEffort: boolean;
     })
-  | (StepBase & { kind: 'maxHold'; side?: Side; sideLabel?: string; askEndedBy: boolean })
+  | (StepBase & { kind: 'maxHold'; side?: Side; sideLabel?: string; askEndedBy: boolean; set: number; sets: number })
   | (StepBase & { kind: 'amrap'; side?: Side; sideLabel?: string; notCleanLabel?: string })
   | (StepBase & { kind: 'practice'; minutes: number })
-  | (StepBase & { kind: 'attempts'; count: number; restBetween: number });
+  | (StepBase & {
+      kind: 'attempts';
+      count: number;
+      restBetween: number;
+      /** Attempts alternate left and right arm, starting left. */
+      alternate: boolean;
+      question: string;
+    });
 
 export type Step =
   | { kind: 'warmup'; items: WarmupItem[] }
@@ -64,9 +82,13 @@ export type Step =
   | { kind: 'rest'; seconds: number; reason: 'set' | 'switch' | 'exercise'; next: string };
 
 const sideLabel = (p: LinePrescription, side: Side) => {
-  const legs = p.bilateral === 'leg' || EXERCISES[p.exercise].type === 'perLegHold';
-  return `${side === 'L' ? 'LEFT' : 'RIGHT'} ${legs ? 'LEG' : 'SIDE'}`;
+  const ex = EXERCISES[p.exercise];
+  const what = p.bilateral === 'arm' || ex.standard === 'oahs' ? 'ARM' : p.bilateral === 'leg' || ex.type === 'perLegHold' ? 'LEG' : 'SIDE';
+  return `${side === 'L' ? 'LEFT' : 'RIGHT'} ${what}`;
 };
+
+/** The arm of attempt i on alternating attempt rows. */
+export const attemptSide = (i: number): Side => (i % 2 === 0 ? 'L' : 'R');
 
 function workSteps(p: LinePrescription, lineIndex: number): Step[] {
   const base: StepBase = {
@@ -86,14 +108,15 @@ function workSteps(p: LinePrescription, lineIndex: number): Step[] {
     case 'hold': {
       const n = p.seconds!.length;
       p.seconds!.forEach((seconds, i) => {
+        const askEffort = p.askEffort && i === n - 1;
         if (p.bilateral) {
           // The starting leg alternates set to set [D01].
           const order: Side[] = i % 2 === 0 ? ['L', 'R'] : ['R', 'L'];
-          out.push({ ...base, kind: 'hold', seconds, set: i, sets: n, side: order[0], sideLabel: sideLabel(p, order[0]!) });
+          out.push({ ...base, kind: 'hold', seconds, set: i, sets: n, side: order[0], sideLabel: sideLabel(p, order[0]!), askEffort: false });
           out.push({ kind: 'rest', seconds: SWITCH_REST, reason: 'switch', next: '' });
-          out.push({ ...base, kind: 'hold', seconds, set: i, sets: n, side: order[1], sideLabel: sideLabel(p, order[1]!) });
+          out.push({ ...base, kind: 'hold', seconds, set: i, sets: n, side: order[1], sideLabel: sideLabel(p, order[1]!), askEffort });
         } else {
-          out.push({ ...base, kind: 'hold', seconds, set: i, sets: n, side: p.side });
+          out.push({ ...base, kind: 'hold', seconds, set: i, sets: n, side: p.side, askEffort });
         }
         restBetweenSets(i, n);
       });
@@ -143,9 +166,19 @@ function workSteps(p: LinePrescription, lineIndex: number): Step[] {
         askEffort: p.askEffort,
       });
       break;
-    case 'maxHold':
-      out.push({ ...base, kind: 'maxHold', side: p.side, sideLabel: p.side ? sideLabel(p, p.side) : undefined, askEndedBy: !!p.askEndedBy });
+    case 'maxHold': {
+      // Several tries (the best counts), each one per side when the line is per arm.
+      const tries = p.attempts ?? 1;
+      const sides: (Side | undefined)[] = p.bilateral ? ['L', 'R'] : [p.side];
+      for (let i = 0; i < tries; i++) {
+        sides.forEach((side, j) => {
+          out.push({ ...base, kind: 'maxHold', side, sideLabel: side ? sideLabel(p, side) : undefined, askEndedBy: !!p.askEndedBy, set: i, sets: tries });
+          if (j < sides.length - 1) out.push({ kind: 'rest', seconds: ARM_SWITCH_REST, reason: 'switch', next: '' });
+        });
+        restBetweenSets(i, tries);
+      }
       break;
+    }
     case 'amrap':
       out.push({ ...base, kind: 'amrap', side: p.side, sideLabel: p.side ? sideLabel(p, p.side) : undefined, notCleanLabel: p.notCleanLabel });
       break;
@@ -153,7 +186,14 @@ function workSteps(p: LinePrescription, lineIndex: number): Step[] {
       out.push({ ...base, kind: 'practice', minutes: p.practiceMinutes! });
       break;
     case 'attempts':
-      out.push({ ...base, kind: 'attempts', count: p.attempts!, restBetween: p.restSec });
+      out.push({
+        ...base,
+        kind: 'attempts',
+        count: p.attempts!,
+        restBetween: p.restSec,
+        alternate: !!p.alternate,
+        question: p.attemptQuestion ?? 'Clean?',
+      });
       break;
   }
   return out;
@@ -175,7 +215,7 @@ export function stepLabel(s: Step): string {
     case 'totalReps':
       return `${s.name} · total ${s.total}`;
     case 'maxHold':
-      return `${s.name} · max hold`;
+      return `${s.name} · max hold${s.sideLabel ? ` · ${s.sideLabel.toLowerCase()}` : ''}${s.sets > 1 ? ` · try ${s.set + 1} of ${s.sets}` : ''}`;
     case 'amrap':
       return `${s.name} · max reps`;
     case 'practice':
@@ -225,7 +265,7 @@ export function estimateSeconds(steps: Step[]): number {
         break;
       }
       case 'maxHold':
-        total += 60;
+        total += s.standard === 'handstand' ? 60 : 25;
         break;
       case 'amrap':
         total += 45;

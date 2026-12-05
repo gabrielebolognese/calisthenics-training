@@ -12,6 +12,7 @@ export const STANDARDS: Record<StandardKey, string> = {
   muscleUp: 'Dead hang start, no kip, no chicken wing, full dip lockout.',
   planche:
     'Straight arms, shoulders protracted, hips at shoulder height. Adv tuck counts only with a flat back.',
+  oahs: 'Support arm straight and stacked over the hand. The clock stops when the free hand touches (or presses harder than shown), at a step or a broken line.',
   tempo: 'Controlled, about 2 s down. Negatives: 3 to 5 s down. Stop at the RIR shown.',
 };
 
@@ -19,7 +20,7 @@ export const STANDARDS: Record<StandardKey, string> = {
 export const EFFORT_RULES = [
   'Strength and rep work: stop at the RIR written for each exercise, usually 1 to 3.',
   'Holds: end the set 1 to 2 s before form breaks.',
-  'Failure is only allowed on test days and on abs (RIR 0 to 1).',
+  'Failure is only allowed on test days and on abs (last set of each abs exercise to failure).',
   'If a set turns ugly, end it.',
 ];
 
@@ -44,10 +45,20 @@ export const EXERCISES: Record<ExerciseId, Exercise> = {
   pseudoPlanchePushup: ex({ id: 'pseudoPlanchePushup', name: 'Pseudo planche push-ups', type: 'reps', cue: 'Shoulders ahead of hands', standard: 'tempo' }),
   dips: ex({ id: 'dips', name: 'Straight bar dips', type: 'reps', cue: 'Full lockout at the top, shoulders below the elbows at the bottom', standard: 'tempo' }),
   dragonFlag: ex({ id: 'dragonFlag', name: 'Dragon flag', type: 'reps', cue: 'Body straight from shoulders to toes, no hip bend', standard: 'tempo' }),
-  weightedSitup: ex({ id: 'weightedSitup', name: 'Weighted sit-up', type: 'reps', cue: 'Plate or dumbbell on the chest, 2 s down', standard: 'tempo', weighted: true }),
+  weightedSitup: ex({ id: 'weightedSitup', name: 'Weighted sit-up', type: 'reps', cue: 'Plate or dumbbell on the chest, 3 s down', standard: 'tempo', weighted: true }),
   legRaise: ex({ id: 'legRaise', name: 'Hanging leg raise', type: 'reps', cue: 'No swing, toes to the bar when you can', standard: 'tempo' }),
   windshieldWiper: ex({ id: 'windshieldWiper', name: 'Windshield wiper', type: 'perSideReps', cue: 'Obliques: legs together, slow to each side', standard: 'tempo' }),
   lSit: ex({ id: 'lSit', name: 'L-sit compression', type: 'hold', cue: 'Supports handstand and press work', standard: 'tempo' }),
+  oahsSwing: ex({ id: 'oahsSwing', name: 'Straddle swing, left and right', type: 'perSideReps', cue: 'Straddle handstand: shift the hips over one hand until the other goes light, back through the middle, then the other side', standard: 'oahs' }),
+  oahsFinger: ex({ id: 'oahsFinger', name: 'One arm + 3 fingers', type: 'hold', cue: 'All the weight on the straight arm, the other hand on 3 fingertips, as light as you can', standard: 'oahs' }),
+  oahsShift: ex({ id: 'oahsShift', name: 'Max weight shift', type: 'hold', cue: 'Shift as far as you can over one arm, the other hand as light as it gets. Hold as long as the line stays', standard: 'oahs' }),
+  oahs: ex({ id: 'oahs', name: 'One-arm handstand', type: 'attempts', cue: 'Free hand fully off the floor', standard: 'oahs' }),
+  plancheFull: ex({ id: 'plancheFull', name: 'Full planche', type: 'hold', cue: 'Only while fresh: first thing after the warm-up', standard: 'planche' }),
+  tuckPlanchePushup: ex({ id: 'tuckPlanchePushup', name: 'Tuck planche push-ups', type: 'reps', cue: 'On chairs or parallettes. Feet stay off the floor, shoulders ahead of the hands', standard: 'planche' }),
+  pushup: ex({ id: 'pushup', name: 'Push-ups', type: 'reps', cue: 'Smooth and easy, far from failure', standard: 'tempo' }),
+  russianTwist: ex({ id: 'russianTwist', name: 'Weighted Russian twist', type: 'perSideReps', cue: 'Feet off the floor, rotate from the ribs, touch the weight down each side', standard: 'tempo', weighted: true }),
+  weightedVup: ex({ id: 'weightedVup', name: 'Weighted V-up', type: 'reps', cue: 'Dumbbell or plate in the hands, touch it to the shins, 2 s down', standard: 'tempo', weighted: true }),
+  hollowHold: ex({ id: 'hollowHold', name: 'Hollow body hold', type: 'hold', cue: 'Lower back pressed into the floor, arms by the ears', standard: 'tempo' }),
 
   highPull: ex({ id: 'highPull', name: 'Explosive high pull-ups', type: 'reps', cue: 'Pull the bar to lower chest or higher, done fresh', standard: 'tempo' }),
   weightedMu: ex({ id: 'weightedMu', name: 'Weighted muscle-up', type: 'reps', cue: 'Dip belt or backpack', standard: 'muscleUp', weighted: true }),

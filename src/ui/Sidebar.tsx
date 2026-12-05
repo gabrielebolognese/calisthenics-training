@@ -1,5 +1,6 @@
 import { positionShort, type AppCtx } from '../app/context';
-import { DAYS, LEVEL_LABEL } from '../plan/sessions';
+import { planDay } from '../plan/plans';
+import { LEVEL_LABEL } from '../plan/slots';
 import { Icon, type IconName } from './Icon';
 import type { Tab } from './TabBar';
 
@@ -25,7 +26,7 @@ export function Sidebar({
 }) {
   const w = ctx.today.walk;
   const cur = w.current;
-  const t = DAYS[cur.pos.day]!;
+  const t = planDay(cur.plan, cur.pos.day);
   const streak = ctx.stats.streak;
   const what =
     w.status === 'cycleComplete'

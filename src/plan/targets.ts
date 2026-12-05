@@ -1,10 +1,11 @@
 import type { GoalId } from './types';
 
-// PLAN_SPEC §1 (PDF p.1), push goals only since the push-only plan [P01].
+// PLAN_SPEC §1 (PDF p.1), push goals only since the push-only plan [P01]; one-arm handstand added and
+// the planche target raised on 2026-12-05 [Q13].
 export interface Goal {
   id: GoalId;
   skill: string;
-  unit: 'reps' | 'reps/side' | 's' | 'level' | 'text';
+  unit: 'reps' | 'reps/side' | 's' | 's/side' | 'level' | 'text';
   week0: string;
   target: string;
   /** Lower bound of the target, used for the progress bar [D59]. */
@@ -18,8 +19,9 @@ export const GOALS: Goal[] = [
   { id: 'pushup90', skill: '90 degree push-up', unit: 'reps', week0: '2 clean (3rd at ~80 degrees)', target: '5+', targetValue: 5, priority: 'Primary', realistic: '4 to 5' },
   { id: 'archer', skill: 'Archer HSPU', unit: 'reps/side', week0: '2 per side clean (3 with bent arm)', target: '4 per side clean', targetValue: 4, priority: 'Primary', realistic: '3 to 4 per side' },
   { id: 'handstand', skill: 'Freestanding handstand', unit: 's', week0: '55 s', target: '120 s', targetValue: 120, priority: 'Primary', realistic: '90 to 120 s' },
-  { id: 'planche', skill: 'Planche', unit: 'level', week0: 'adv tuck, one-leg for a few seconds', target: 'full planche, a few clean seconds', priority: 'Primary', realistic: 'clean one-leg, straddle work started' },
-  { id: 'abs', skill: 'Abs', unit: 'text', week0: 'visible, not sharp', target: 'thicker and sharper', priority: 'Primary', realistic: 'visibly sharper' },
+  { id: 'oahs', skill: 'One-arm handstand', unit: 's/side', week0: 'one arm + 3 fingers, free tries', target: '10 s per arm, free hand off', targetValue: 10, priority: 'Primary', realistic: '3 to 5 s per arm' },
+  { id: 'planche', skill: 'Planche', unit: 'level', week0: 'adv tuck, one-leg for a few seconds (2 s full planche fresh by December)', target: 'full planche, 5 clean seconds', priority: 'Primary', realistic: 'full planche 3 to 5 s'},
+  { id: 'abs', skill: 'Abs', unit: 'text', week0: 'already strong', target: 'thicker and sharper, heavier loads every block', priority: 'Primary', realistic: 'visibly sharper' },
 ];
 
 /** Week 0 test values, preloaded at onboarding and editable there (PLAN_SPEC §1). */

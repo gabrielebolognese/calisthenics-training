@@ -2,31 +2,31 @@
 
 A personal, offline-first PWA that runs one specific 24-week calisthenics strength plan on a PC or an iPhone. It shows exactly what to do today, times every hold and rest, logs every set, and computes the next session from the logs using the plan's progression rules. It is built for a single user: no accounts, no analytics, and all data lives in the browser in IndexedDB, with an optional copy in a private Supabase backup. It is not a general-purpose fitness app, but the plan is encoded as data, so the code is a worked example of a rule-driven training engine.
 
-Since 2026-11-24 the plan is push only: two hard push days, one easy push day and two abs days a week (`PLAN_SPEC.md` §0, `DECISIONS.md` P01–P12). On a wide window the app uses its PC layout; on a phone it keeps the phone layout.
+Since 2026-12-05 the plan is one-arm handstand and planche focused: four push days (strength, balance, planche, light conditioning) alternate with three hard abs days (`PLAN_SPEC.md` §0, `DECISIONS.md` Q01–Q14). On a wide window the app uses its PC layout; on a phone it keeps the phone layout.
 
 **App:** https://gabrielebolognese.github.io/calisthenics-training/ (on iPhone: open in Safari, Share, Add to Home Screen).
 
 ## Features
 
 **Plan and cycle engine**
-- The plan runs by day numbers 1 to 7 (Push A hard, Abs A, off, Push B hard, Abs B, Push C easy, off), not weekdays, across 3 blocks of 8 weeks. "Today" is the next uncompleted cycle day, with at most one cycle day per calendar date.
-- Weeks 8, 16 and 24 are deload and test weeks: push days deload, Day 4 runs the push tests and Day 6 the planche tests, abs days run as normal. An early deload week can be inserted and the cycle resumes where it paused.
+- The plan runs by day numbers 1 to 7 (Push strength, Abs A, Push balance, Abs B, Push planche, Abs C, Push conditioning), not weekdays, across 3 blocks of 8 weeks. "Today" is the next uncompleted cycle day, with at most one cycle day per calendar date; a day you rest just waits.
+- Weeks 8, 16 and 24 are deload and test weeks: Day 1 tests strength, Day 3 the one-arm handstand, Day 5 the planche, Day 7 deloads, abs days run as normal. An early deload week can be inserted and the cycle resumes where it paused.
 - The engine is a set of pure functions that replay the full log on every load, so editing a past set recomputes everything after it. Position, test results and progression state are derived, never stored.
-- Per-exercise progression rules (double progression, hold seconds, EMOM rounds, total-reps targets, level switches, load steps), judged per line: a line progresses only when every set was clean and the effort rating was not "Hard". New abs lines calibrate themselves: until a session is rated Right or Hard, an Easy session jumps ahead.
-- Sessions logged under the first plan (pull days, human flag, old abs) are kept: they still complete their cycle days, show in Logs under their old titles and add up in Statistics.
+- Per-exercise progression rules (double progression, hold seconds, EMOM rounds, total-reps targets, level switches, load steps, one-arm try thresholds), judged per line: a line progresses only when every set was clean and the effort rating was not "Hard". New lines calibrate themselves: until a session is rated Right or Hard, an Easy session jumps ahead.
+- Every session records the plan it was done under, so changing the plan never rewrites history: sessions from earlier plans (plan v1 with pull days and the flag, then the push-only plan) replay through their own week, keep feeding the lines that continue, show in Logs under their old titles and add up in Statistics.
 - Alerts on the Today screen: weekly check-in, "Deload recommended", "Back after a break" (restart at 80% after 14 or more days off), test week done, and an end-of-cycle summary with "start next cycle".
-- Optional grease-the-groove (GTG) tracking for wall HSPU on Day 3.
+- Optional grease-the-groove (GTG) tracking for wall HSPU on Day 4.
 
 **Session player**
 - A pure reducer over timestamps, saved to IndexedDB on every change, so a reload or an app kill resumes the exact step with the right remaining time.
-- Step types for warm-up, holds, reps, EMOM, total reps, max holds, AMRAP tests, practice and yes/no attempts, with automatic countdowns and rests. Push days and abs days have their own warm-ups.
+- Step types for warm-up, holds (per leg or per arm), reps, EMOM, total reps, max holds (several tries, per arm), AMRAP tests, practice and yes/no attempts (alternating arms for one-arm tries), with automatic countdowns and rests. Push days and abs days have their own warm-ups.
 - Beeps and spoken voice cues, with two modes for mixing with music ("Duck briefly" and "Mix").
 - Keeps the screen on during a session (Wake Lock API, with NoSleep.js as a fallback).
 - "Finish early" and "Stop exercise (pain)" options.
 - On a PC: the whole session listed beside the current step, and keyboard control (Space or Enter for the main action, arrows to adjust, 1 2 3 for Easy, Right, Hard, H for how-to, Esc for the menu).
 
 **Screens**
-- **Today**: the current block, week and day, the session's level (Hard, Easy, Abs), the session preview with exact numbers, the week strip and banners. The PC layout adds a "This week" plan with every day's exercises and numbers.
+- **Today**: the current block, week and day, the session's level (Hard, Skill, Easy, Abs), the session preview with exact numbers, the week strip and banners. The PC layout adds a "This week" plan with every day's exercises and numbers.
 - **Statistics**: time trained, sessions, best streak, total clean reps, total hold time, minutes per plan week, bodyweight by week, and a per-exercise detail view with hand-drawn SVG charts.
 - **Logs**: past sessions with editable sets, and test results per goal against the target.
 - **Settings**: view (Auto, PC or Phone), sound, training equipment and options (smallest plate, bands, extra archer set, GTG), plan position correction, screen-lock test, cloud backup, data export/import/reset.
@@ -114,8 +114,9 @@ The backup tests run `supabase/setup.sql` in PGlite (Postgres in Node), so no Su
 ## Project structure
 
 ```
-src/plan/      the plan as data: exercises, sessions, progression lines, abs, tests, GTG, warm-ups;
-               legacy.ts names the first plan's lines in old logs
+src/plan/      the plan as data: exercises, sessions (current week), sessionsV2.ts (the push-only week, for old
+               sessions), plans.ts (plan versions), progression lines, abs, tests, GTG, warm-ups;
+               legacy.ts names plan v1 lines in old logs
 src/engine/    pure functions: cycle walk, progression, prescriptions, week preview, deload, alerts, player steps, stats
 src/player/    the session player: state machine, timers, beeps, voice, wake lock, keyboard shortcuts
 src/db/        IndexedDB schema and repository (Dexie), JSON export/import
@@ -145,11 +146,11 @@ Main entry points: `computeToday(input, now)` in `src/engine/index.ts` and the p
 ## Further documentation
 
 - [BRIEF.md](BRIEF.md): the original brief, describing what the app must do.
-- [PLAN_SPEC.md](PLAN_SPEC.md): the training plan, extracted into the structure the code follows. §0 is the current push-only plan.
-- [DECISIONS.md](DECISIONS.md): every gap the plan or brief left open and what was chosen, including the later redesign, the cloud backup and the push-only plan with the PC layout (P01–P12).
+- [PLAN_SPEC.md](PLAN_SPEC.md): the training plan, extracted into the structure the code follows. §0 is the current plan; Appendix A the push-only plan before it.
+- [DECISIONS.md](DECISIONS.md): every gap the plan or brief left open and what was chosen, including the later redesign, the cloud backup, the push-only plan with the PC layout (P01–P12) and the one-arm handstand and planche plan (Q01–Q14).
 - [DEPLOY.md](DEPLOY.md): deployment, the one-time Supabase setup and how the backup works.
 - [IPHONE_CHECKLIST.md](IPHONE_CHECKLIST.md): manual tests to run on the phone.
 
 ## Status
 
-A personal tool, feature-complete for its purpose (version 0.1.0): spec, plan data, engine, session player, screens, PWA, deploy and cloud backup are all built. On 2026-11-24 the plan became push only, with two abs days, and the app gained its PC layout. The remaining items are the on-device checks in `IPHONE_CHECKLIST.md` and connecting a Supabase project in `src/cloud/config.ts` for cloud backup. The training content is one person's plan; the source PDF is intentionally not in the repository, and `PLAN_SPEC.md` is its in-repo extraction.
+A personal tool, feature-complete for its purpose (version 0.1.0): spec, plan data, engine, session player, screens, PWA, deploy and cloud backup are all built. On 2026-11-24 the plan became push only, with two abs days, and the app gained its PC layout; on 2026-12-05 it became one-arm handstand and planche focused, with three abs days. The remaining items are the on-device checks in `IPHONE_CHECKLIST.md` and connecting a Supabase project in `src/cloud/config.ts` for cloud backup. The training content is one person's plan; the source PDF is intentionally not in the repository, and `PLAN_SPEC.md` is its in-repo extraction.

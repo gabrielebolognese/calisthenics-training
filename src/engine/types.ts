@@ -1,4 +1,5 @@
 import type { DayKind, WeekKind } from '../plan/blocks';
+import type { PlanVersion } from '../plan/plans';
 import type { AnyLineId, ExerciseId, LineId } from '../plan/types';
 import type { LocalDate } from './dates';
 
@@ -85,8 +86,10 @@ export interface SessionLog {
   startedAt: number;
   finishedAt: number;
   finishedEarly?: boolean;
-  /** The session's title when it was done ("Push A (hard · intensity)"). Missing in sessions before 2026-11-24. */
+  /** The session's title when it was done ("Push strength (dynamic)"). Missing in sessions before 2026-11-24. */
   title?: string;
+  /** The plan the session was done under: 3 since 2026-12-05. Missing before (push-only plan or plan v1) [Q12]. */
+  plan?: number;
   lines: LineResult[];
   notes?: string;
 }
@@ -136,6 +139,8 @@ export interface TimelineDay {
   /** Completion date for done days. */
   date?: LocalDate;
   session?: SessionLog;
+  /** Which plan's week this day follows: a logged session keeps the plan it was done under [Q12]. */
+  plan: PlanVersion;
 }
 
 // ---------- Prescriptions ----------
@@ -148,18 +153,25 @@ export interface Target {
   kind: TargetKind;
   /** Display name override for a variation ("Toes to bar"). */
   name?: string;
+  /** Cue override, when the exercise's own cue is about other sets. */
+  cue?: string;
   reps?: number[];
   seconds?: number[];
   /** Reps per side, both sides in one set (archer). */
   perSide?: boolean;
-  /** Holds where each set is two timed holds: left + right leg, or side A + side B. */
-  bilateral?: 'leg' | 'side';
+  /** Holds where each set is two timed holds: left + right leg, side A + side B, or left + right arm. */
+  bilateral?: 'leg' | 'side' | 'arm';
   side?: Side;
   load?: number;
   emom?: { rounds: number; reps: number; intervalSec: number };
   total?: { target: number; topSet: boolean; lastSetsUsed?: number };
   practiceMinutes?: number;
+  /** Attempt rows: how many. Max holds: tries per side (default 1), the best one counts. */
   attempts?: number;
+  /** Attempt rows that alternate left and right arm, starting left (one-arm handstand tries). */
+  alternate?: boolean;
+  /** The yes/no question after each attempt (default "Clean?"). */
+  attemptQuestion?: string;
   /** Rule reads the Easy/Right/Hard rating. */
   rateable?: boolean;
   note?: string;

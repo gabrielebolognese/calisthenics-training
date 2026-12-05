@@ -66,6 +66,7 @@ const BEST_LINES: Partial<Record<GoalId, AnyLineId[]>> = {
   pushup90: ['pushup90', 'test90'],
   archer: ['archer', 'testArcherL', 'testArcherR'],
   handstand: ['handstandMax', 'testHandstand'],
+  oahs: ['testOahsL', 'testOahsR'],
 };
 
 /** Best clean set or hold in training and tests [D58]. */
@@ -85,11 +86,11 @@ export function bestTraining(goal: GoalId, sessions: SessionLog[]): number | nul
   return best;
 }
 
-/** Latest test (or week 0) value per goal. For archer, the lower side of the latest test. */
+/** Latest test (or week 0) value per goal. For archer and the one-arm handstand, the lower side of the latest test. */
 export function latestTest(points: TestPoint[], goal: GoalId): number {
   const tests = points.filter((p) => p.goal === goal && p.source !== 'training');
   if (!tests.length) return 0;
   const last = tests[tests.length - 1]!;
   const same = tests.filter((p) => p.weekSeq === last.weekSeq);
-  return goal === 'archer' ? Math.min(...same.map((p) => p.value)) : last.value;
+  return goal === 'archer' || goal === 'oahs' ? Math.min(...same.map((p) => p.value)) : last.value;
 }

@@ -1,7 +1,8 @@
-import { ABS_DAYS, blockOf, blockWeekOf, type DayKind, type WeekKind } from '../plan/blocks';
+import { blockOf, blockWeekOf, isTestKind, type DayKind, type WeekKind } from '../plan/blocks';
 import { EXERCISES, STANDARDS } from '../plan/exercises';
+import { CURRENT_PLAN, PLANS, type PlanVersion } from '../plan/plans';
 import { LINES } from '../plan/progression';
-import { DAYS, RIR_OVERRIDES, TEST_DAYS, type Slot, type SlotCtx } from '../plan/sessions';
+import type { PlanDef, Slot, SlotCtx, TestDayKind } from '../plan/slots';
 import { TEST_NOTES } from '../plan/tests';
 import type { LineId } from '../plan/types';
 import { ABS_WARMUP, WARMUP, type WarmupItem } from '../plan/warmup';
@@ -16,6 +17,8 @@ export interface SessionPrescription {
   kind: DayKind;
   weekKind: WeekKind;
   weekSeq: number;
+  /** The plan this session follows; stored on the session log [Q12]. */
+  plan: PlanVersion;
   title: string;
   /** Warm-up items: the 10 min push warm-up, the 5 min abs warm-up, or none. */
   warmup: WarmupItem[];
@@ -53,23 +56,24 @@ export function runBeforeSession(states: StateMap, day: TimelineDay, input: Plan
 export const planchePainActive = (checkins: CheckIn[], weekSeq: number) =>
   checkins.some((c) => c.planchePain && weekSeq > c.weekSeq && weekSeq <= c.weekSeq + 2);
 
-const PROGRESS_KINDS: TargetKind[] = ['reps', 'hold', 'emom', 'total'];
+const PROGRESS_KINDS: TargetKind[] = ['reps', 'hold', 'emom', 'total', 'attempts'];
 
-export function dayTitle(kind: DayKind, day: number): string {
-  if (kind === 'off') return DAYS[day]!.name;
-  if (kind === 'testPush' || kind === 'testPlanche') return TEST_DAYS[kind].name;
-  const t = DAYS[day]!;
+export function dayTitle(kind: DayKind, day: number, plan: PlanVersion = CURRENT_PLAN): string {
+  const p = PLANS[plan];
+  if (kind === 'off') return p.days[day]!.name;
+  if (isTestKind(kind)) return p.tests[kind as TestDayKind]?.name ?? 'Test day';
+  const t = p.days[day]!;
   const title = `${t.name} (${t.focus})`;
   return kind === 'deload' ? `${t.name} · deload` : title;
 }
 
-function slotsFor(kind: DayKind, day: number): Slot[] {
+function slotsFor(p: PlanDef, kind: DayKind, day: number): Slot[] {
   if (kind === 'off') return [];
-  if (kind === 'testPush' || kind === 'testPlanche') return TEST_DAYS[kind].slots;
-  return DAYS[day]!.slots;
+  if (isTestKind(kind)) return p.tests[kind as TestDayKind]?.slots ?? [];
+  return p.days[day]!.slots;
 }
 
-function toPrescription(id: LineId, t: Target, slot: Slot, dayKind: DayKind): LinePrescription {
+function toPrescription(id: LineId, t: Target, slot: Slot, dayKind: DayKind, plan: PlanDef = PLANS[CURRENT_PLAN]): LinePrescription {
   const ex = EXERCISES[t.exercise];
   const def = LINES[id];
   const counts = dayKind === 'training' || slot.keepInDeload === true;
@@ -79,8 +83,8 @@ function toPrescription(id: LineId, t: Target, slot: Slot, dayKind: DayKind): Li
     line: id,
     name: t.name ?? ex.name,
     // A working-set cue ("~65% of your max") is wrong on a max attempt: show the standard that ends it.
-    cue: t.kind === 'maxHold' ? `Max effort. ${STANDARDS[ex.standard]}` : t.kind === 'amrap' ? `Max clean reps. ${STANDARDS[ex.standard]}` : ex.cue,
-    rir: RIR_OVERRIDES[id] ?? slot.rir,
+    cue: t.kind === 'maxHold' ? `Max effort. ${STANDARDS[ex.standard]}` : t.kind === 'amrap' ? `Max clean reps. ${STANDARDS[ex.standard]}` : (t.cue ?? ex.cue),
+    rir: plan.rirOverrides[id] ?? slot.rir,
     restSec: slot.rest,
     restAfterSec: slot.restAfter ?? slot.rest,
     askEffort: progresses && !!t.rateable,
@@ -102,6 +106,7 @@ export function extraPracticePrescription(day: TimelineDay, states: StateMap, in
     kind: day.kind,
     weekKind: day.weekKind,
     weekSeq: day.weekSeq,
+    plan: CURRENT_PLAN,
     title: 'Easy handstand practice',
     warmup: [],
     lines: [{ ...line, restAfterSec: 0, progresses: false, askEffort: false }],
@@ -115,19 +120,20 @@ export function prescribeDay(
   input: PlanInput,
   options: SessionOptions = {},
 ): SessionPrescription {
+  const plan = PLANS[day.plan];
   const ctx = makeCtx(day, states, input, options);
   const slotCtx: SlotCtx = { block: ctx.block, blockWeek: ctx.blockWeek, settings: input.settings, facts: deriveFacts(states) };
   const deload = day.kind === 'deload';
   const pain = planchePainActive(input.checkins, day.weekSeq);
   const lines: LinePrescription[] = [];
 
-  for (const slot of slotsFor(day.kind, day.pos.day)) {
+  for (const slot of slotsFor(plan, day.kind, day.pos.day)) {
     if (slot.when && !slot.when(slotCtx)) continue;
     const id = typeof slot.line === 'function' ? slot.line(slotCtx) : slot.line;
     const t = LINES[id].target(states[id], { ...ctx, slotSets: slot.sets });
     if (!t) continue;
     ctx.prior[id] = t;
-    let p: LinePrescription | null = toPrescription(id, t, slot, day.kind);
+    let p: LinePrescription | null = toPrescription(id, t, slot, day.kind, plan);
     if (deload && !slot.keepInDeload) p = slot.maxAttempt ? null : deloadLine(p);
     if (p && pain && slot.planche) p = plancheCut(p);
     if (p) lines.push(p);
@@ -137,6 +143,8 @@ export function prescribeDay(
   const notes: string[] = [];
   if (day.kind.startsWith('test')) notes.push(...TEST_NOTES);
   if (deload) notes.push('Deload: same exercises, half the sets, RIR 4, no max attempts. Handstand practice and L-sits as normal.');
+  const template = day.kind === 'off' ? null : plan.days[day.pos.day];
+  if (template?.level === 'abs' && lines.length) notes.push('Last set of every exercise to failure (dragon flags: one rep short). You should feel this tomorrow.');
   if (pain && lines.some((l) => l.note?.includes('pain rule'))) notes.push('Planche pain rule active: planche volume cut by 50%.');
 
   return {
@@ -145,8 +153,9 @@ export function prescribeDay(
     kind: day.kind,
     weekKind: day.weekKind,
     weekSeq: day.weekSeq,
-    title: dayTitle(day.kind, day.pos.day),
-    warmup: lines.length === 0 ? [] : ABS_DAYS.includes(day.pos.day) ? ABS_WARMUP : WARMUP,
+    plan: day.plan,
+    title: dayTitle(day.kind, day.pos.day, day.plan),
+    warmup: lines.length === 0 ? [] : template?.level === 'abs' ? ABS_WARMUP : WARMUP,
     lines,
     notes,
   };

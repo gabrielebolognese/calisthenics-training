@@ -1,6 +1,8 @@
 // Which day is today (PLAN_SPEC §3.4). Day numbers, not weekdays; never double up;
 // off days complete when the date they became due ends; a missed training day waits.
-import { CYCLE_WEEKS, DAYS_PER_WEEK, dayKindFor, isTestWeek, type WeekKind } from '../plan/blocks';
+// A logged day follows the plan it was done under; everything else follows the current plan [Q12].
+import { CYCLE_WEEKS, DAYS_PER_WEEK, isTestWeek, type WeekKind } from '../plan/blocks';
+import { CURRENT_PLAN, dayKindFor, PLAN3_FROM, planOf, type PlanVersion } from '../plan/plans';
 import { addDays, maxDate, type LocalDate } from './dates';
 import type { EngineEvent, EngineInput, Position, TimelineDay } from './types';
 
@@ -82,7 +84,12 @@ export function walk(input: Pick<EngineInput, 'baselines' | 'sessions' | 'events
       weekSeq++;
     }
     const weekKind: WeekKind = pos.inserted ? 'insertedDeload' : isTestWeek(pos.week) ? 'deloadTest' : 'loading';
-    const day: TimelineDay = { key: posKey(pos), pos, kind: dayKindFor(weekKind, pos.day), weekKind, weekSeq };
+    const key = posKey(pos);
+    const s = sessions.get(key);
+    // A rest day of the push-only plan that came and went before plan 3 stays a rest day [Q12].
+    const oldRest = !s && avail < PLAN3_FROM && today > avail && dayKindFor(2, weekKind, pos.day) === 'off';
+    const plan: PlanVersion = s ? planOf(s) : oldRest ? 2 : CURRENT_PLAN;
+    const day: TimelineDay = { key, pos, kind: dayKindFor(plan, weekKind, pos.day), weekKind, weekSeq, plan };
     const statusNow = (): WalkResult => ({
       done,
       current: day,
@@ -104,7 +111,6 @@ export function walk(input: Pick<EngineInput, 'baselines' | 'sessions' | 'events
       return statusNow();
     }
 
-    const s = sessions.get(day.key);
     if (s) {
       done.push({ ...day, date: s.date, session: s });
       avail = maxDate(avail, addDays(s.date, 1));

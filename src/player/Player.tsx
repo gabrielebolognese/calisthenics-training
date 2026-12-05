@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { saveLive } from '../db/repo';
 import type { AppSettings } from '../db/schema';
 import { describeTarget } from '../engine/describe';
-import { stepLabel, type Step } from '../engine/steps';
+import { attemptSide, stepLabel, type Step } from '../engine/steps';
 import type { SessionLog } from '../engine/types';
 import { EFFORT_RULES, STANDARDS } from '../plan/exercises';
 import { Sheet } from '../ui/Sheet';
@@ -265,7 +265,10 @@ function subtitle(st: Step, p: LiveSession['phase'], s: LiveSession, now: number
   if (st.kind === 'emom' && p.k === 'emom') return `Round ${emomRound(s, now) + 1} of ${st.rounds}`;
   if (st.kind === 'emom') return `${st.rounds} rounds`;
   if (st.kind === 'totalReps' && (p.k === 'total' || p.k === 'totalRest')) return `Set ${p.sets.length + (p.k === 'total' ? 1 : 0)}`;
-  if (st.kind === 'attempts' && (p.k === 'attempt' || p.k === 'attemptRest')) return `Attempt ${p.i + 1} of ${st.count}`;
+  if (st.kind === 'attempts' && (p.k === 'attempt' || p.k === 'attemptRest')) {
+    return `Attempt ${p.i + 1} of ${st.count}${st.alternate ? ` · ${attemptSide(p.i) === 'L' ? 'left' : 'right'} arm` : ''}`;
+  }
+  if (st.kind === 'maxHold' && st.sets > 1) return `Try ${st.set + 1} of ${st.sets}`;
   return null;
 }
 
@@ -407,7 +410,8 @@ function Main({ s, st, now, left, dispatch }: MainProps): ReactNode {
           <div className="kicker">
             Attempt {p.i + 1} of {st.count}
           </div>
-          {p.k === 'attemptRest' ? <div className="huge">{clock(left ?? 0)}</div> : <div className="big">Clean?</div>}
+          {st.alternate && <div className="side">{attemptSide(p.i) === 'L' ? 'LEFT ARM' : 'RIGHT ARM'}</div>}
+          {p.k === 'attemptRest' ? <div className="huge">{clock(left ?? 0)}</div> : <div className="big">{st.question}</div>}
         </>
       );
     case 'ask':

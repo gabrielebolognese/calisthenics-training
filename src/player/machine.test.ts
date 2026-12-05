@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { addDays } from '../engine/dates';
 import { describeTarget } from '../engine/describe';
 import { computeToday } from '../engine/index';
-import { buildSteps } from '../engine/steps';
 import type { EngineInput } from '../engine/types';
 import { makeInput, noon, START, trainOn } from '../engine/__tests__/helpers';
 import { reduce, remainingMs, startSession, tick, toSessionLog, type Action, type LiveSession } from './machine';
@@ -140,6 +139,7 @@ describe('player: holds and timers', () => {
 
   it('per-leg holds log left and right for the same set', () => {
     const input = makeInput();
+    input.events.push({ type: 'jump', at: 1, fromKey: 'c1-w1-d1', to: { cycle: 1, week: 1, day: 5 } });
     let s = reduce(start(input), { type: 'skipWarmup' }, noon(START));
     const firstOneLeg = s.steps.findIndex((x) => x.kind === 'hold' && x.line === 'plancheOneLeg');
     let now = noon(START);
@@ -230,7 +230,7 @@ describe('player: reps, EMOM, totals, tests', () => {
 
   it('total reps: stepper prefilled, rest between sets, ends at the total and logs sets used', () => {
     const input = makeInput();
-    input.events.push({ type: 'jump', at: 1, fromKey: 'c1-w1-d1', to: { cycle: 1, week: 9, day: 4 } });
+    input.events.push({ type: 'jump', at: 1, fromKey: 'c1-w1-d1', to: { cycle: 1, week: 9, day: 1 } });
     const live = start(input);
     expect(live.prescription.lines.find((l) => l.line === 'hspuB2')).toBeDefined();
     const { s } = play(live, noon(START));
@@ -242,7 +242,7 @@ describe('player: reps, EMOM, totals, tests', () => {
 
   it('test day: stopwatch, AMRAP stepper, what ended the handstand max', () => {
     const input = makeInput();
-    input.events.push({ type: 'jump', at: 1, fromKey: 'c1-w1-d1', to: { cycle: 1, week: 8, day: 4 } });
+    input.events.push({ type: 'jump', at: 1, fromKey: 'c1-w1-d1', to: { cycle: 1, week: 8, day: 1 } });
     const { s } = play(start(input), noon(START));
     expect(s.results.find((x) => x.line === 'testHandstand')).toMatchObject({ sets: [{ seconds: 40, clean: true }], endedBy: 'balance' });
     expect(s.results.find((x) => x.line === 'testHspu')!.status).toBe('complete');
@@ -266,7 +266,7 @@ describe('player: stopping', () => {
     for (let i = 1; i < 7; i++) trainOn(input, addDays(START, i));
     const next = computeToday(input, noon(addDays(START, 7)));
     expect(next.walk.current.pos).toEqual({ cycle: 1, week: 2, day: 1 });
-    expect(describeTarget(next.prescription.lines.find((l) => l.line === 'handstand')!)).toBe('4 x 35 s');
+    expect(describeTarget(next.prescription.lines.find((l) => l.line === 'handstand')!)).toBe('3 x 35 s');
     expect(describeTarget(next.prescription.lines.find((l) => l.line === 'archer')!)).toBe('4 x 2 per side');
   });
 
@@ -278,18 +278,46 @@ describe('player: stopping', () => {
     expect(s.steps[s.index]).toMatchObject({ kind: 'rest', reason: 'exercise' });
   });
 
-  // No line of the push-only plan uses attempt rows any more, but the player keeps supporting them.
-  it('attempts: Yes/No rows with rest between', () => {
-    const t = computeToday(makeInput(), noon(START));
-    const base = t.prescription.lines[0]!;
-    const prescription = {
-      ...t.prescription,
-      warmup: [],
-      lines: [{ ...base, kind: 'attempts' as const, attempts: 5, restSec: 120, restAfterSec: 0, askEffort: false, progresses: false }],
-    };
-    const live = startSession({ id: 'x', key: t.walk.current.key, date: START, prescription, steps: buildSteps(prescription), now: noon(START) });
+});
+
+describe('player: the balance day [Q04]', () => {
+  const balance = () => {
+    const input = makeInput();
+    input.events.push({ type: 'jump', at: 1, fromKey: 'c1-w1-d1', to: { cycle: 1, week: 1, day: 3 } });
+    return { input, live: start(input) };
+  };
+
+  it('one-arm tries: 12 Yes/No rows, arms alternating, rest between', () => {
+    const { live } = balance();
     let n = 0;
-    const { s } = play(live, noon(START), (x) => (x.phase.k === 'attempt' ? { type: 'attempt', ok: n++ % 2 === 0 } : null));
-    expect(s.results[0]!.attempts).toEqual([true, false, true, false, true]);
+    const { s } = play(live, noon(START), (x) => (x.phase.k === 'attempt' ? { type: 'attempt', ok: n++ % 3 !== 0 } : null));
+    const r = s.results.find((x) => x.line === 'oahsTries')!;
+    expect(r.status).toBe('complete');
+    expect(r.attempts).toHaveLength(12);
+    expect(r.attempts!.filter(Boolean)).toHaveLength(8);
+  });
+
+  it('max weight shifts log each try per arm; finger holds ask the rating once, after the last hold', () => {
+    const { input, live } = balance();
+    const { s, now } = play(live, noon(START));
+    const shift = s.results.find((x) => x.line === 'oahsShift')!;
+    expect(shift.sets.map((x) => `${x.set}${x.side}`)).toEqual(['0L', '0R', '1L', '1R', '2L', '2R']);
+    expect(shift.sets.every((x) => x.seconds === 40 && x.clean)).toBe(true);
+    const finger = s.results.find((x) => x.line === 'oahsFinger')!;
+    expect(finger.sets).toHaveLength(12);
+    expect(finger.effort).toBe('right');
+
+    // Logged with the plan it was done under; every rated line counts as a success.
+    const log = toSessionLog(s, now);
+    expect(log.plan).toBe(3);
+    input.sessions.push(log);
+    const t = computeToday(input, noon(addDays(START, 1)));
+    expect(t.fold.outcomes.live1!.filter((o) => o.prescription.progresses && !o.success)).toEqual([]);
+  });
+
+  it('a session started before the update keeps the old plan: no plan field on its log', () => {
+    const { live } = balance();
+    const old = { ...live, prescription: { ...live.prescription, plan: undefined as never } };
+    expect(toSessionLog(old, noon(START)).plan).toBeUndefined();
   });
 });

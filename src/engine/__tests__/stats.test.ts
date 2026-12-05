@@ -21,12 +21,12 @@ describe('streak [A06]', () => {
     expect(s.current).toBe(2);
   });
 
-  it('counts a rest day as soon as it starts', () => {
+  it('the current plan has no rest days: today counts once its session is done [Q02]', () => {
     const input = makeInput();
-    const end = runDays(input, START, 2); // Days 1 and 2; Day 3 is off.
+    const end = runDays(input, START, 2); // Days 1 and 2; Day 3 is the balance day.
     const t = todayAt(input, end);
-    expect(t.walk.current.kind).toBe('off');
-    expect(streak(t)).toEqual({ current: 3, best: 3, today: true });
+    expect(t.walk.current.kind).toBe('training');
+    expect(streak(t)).toEqual({ current: 2, best: 2, today: false });
   });
 
   it('a missed training day breaks it, and the best run is kept', () => {

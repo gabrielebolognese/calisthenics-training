@@ -75,7 +75,7 @@ function Maxes({ ctx }: { ctx: AppCtx }) {
             <InfoCard key={g.id} g={g}>
               <dl className="goal-grid">
                 <dt>Working on</dt>
-                <dd>{today.facts.plancheSwitched ? 'One-leg, half-straddle, band straddle, leans' : 'One-leg, adv tuck, leans'}</dd>
+                <dd>{today.facts.plancheSwitched ? 'Full, half-straddle, band straddle, planche push-ups, leans' : 'Full, adv tuck, one-leg, planche push-ups, leans'}</dd>
                 {levels
                   .filter((p) => p.weekSeq === lastWeek)
                   .map((p) => (
@@ -86,11 +86,12 @@ function Maxes({ ctx }: { ctx: AppCtx }) {
             </InfoCard>
           );
         }
+        if (g.id === 'oahs') return <OahsCard key={g.id} ctx={ctx} g={g} cycle={cycle} finger={current('oahsFinger')} />;
         if (g.id === 'abs') {
           return (
             <InfoCard key={g.id} g={g}>
               <div className="small stack" style={{ marginTop: 10 }}>
-                {(['dragonFlag', 'weightedSitup', 'legRaise', 'windshieldWiper', 'lSit'] as LineId[]).map((id) => (
+                {(['dragonFlag', 'weightedSitup', 'russianTwist', 'legRaise', 'windshieldWiper', 'weightedVup', 'hollowHold'] as LineId[]).map((id) => (
                   <div key={id}>{current(id)}</div>
                 ))}
               </div>
@@ -100,6 +101,37 @@ function Maxes({ ctx }: { ctx: AppCtx }) {
         return <MaxCard key={g.id} ctx={ctx} g={g} cycle={cycle} />;
       })}
     </div>
+  );
+}
+
+/** One-arm handstand [Q13]: no week 0 number, so the card shows where the drills are and the tests per arm. */
+function OahsCard({ ctx, g, cycle, finger }: { ctx: AppCtx; g: Goal; cycle: number; finger: string | null }) {
+  const tests = ctx.today.tests.filter((p) => p.goal === 'oahs' && p.cycle === cycle);
+  const lastWeek = tests.at(-1)?.weekSeq;
+  const lineCtx = makeCtx(ctx.today.walk.current, ctx.today.states, ctx.input);
+  const tries = LINES.oahsTries.target(ctx.today.states.oahsTries, lineCtx)?.attemptQuestion?.replace(/^Held (.*)\?$/, '$1');
+  const bestShift = (side: 'L' | 'R') => {
+    let best = 0;
+    for (const s of ctx.data.sessions)
+      for (const r of s.lines) if (r.line === 'oahsShift') for (const x of r.sets) if (x.side === side && x.clean) best = Math.max(best, x.seconds ?? 0);
+    return best;
+  };
+  const shiftL = bestShift('L');
+  const shiftR = bestShift('R');
+  return (
+    <InfoCard g={g}>
+      <dl className="goal-grid">
+        {finger && <Pair k="Working on" v={finger} />}
+        {tries && <Pair k="Free tries" v={`a yes counts at ${tries}`} />}
+        {(shiftL > 0 || shiftR > 0) && <Pair k="Best weight shift" v={`left ${shiftL} s · right ${shiftR} s`} />}
+        {tests
+          .filter((p) => p.weekSeq === lastWeek)
+          .map((p) => (
+            <Pair key={p.side} k={`Test: ${p.side === 'L' ? 'left' : 'right'} arm`} v={`${p.value} s`} />
+          ))}
+        <Pair k="Target" v={g.target} />
+      </dl>
+    </InfoCard>
   );
 }
 

@@ -253,6 +253,113 @@ const dips = stagedLine('dips', [
   },
 ]);
 
+// ---------- Push balance: one-arm handstand, 70% of the session [Q04] ----------
+
+// Straddle swings left and right, then swings with a short hand lift. Reps per side, rated for quality.
+const oahsSwing = stagedLine(
+  'oahsSwing',
+  [
+    {
+      exercise: 'oahsSwing',
+      note: 'One rep = over to one side and back. Slow; the light hand stays flat',
+      rule: { type: 'dp', start: [5, 5, 5, 5], top: 8, perSide: true },
+      next: 'top',
+    },
+    {
+      exercise: 'oahsSwing',
+      name: 'Straddle swing with hand lift',
+      note: 'At each side, lift the light hand off for a moment',
+      rule: { type: 'dp', start: [5, 5, 5, 5], top: 8, perSide: true },
+    },
+  ],
+  { calibrate: true },
+);
+
+// One arm + 3 fingers, then 2, then 1. Six holds per arm, +2 s per clean session.
+const oahsFinger = stagedLine(
+  'oahsFinger',
+  [
+    { exercise: 'oahsFinger', rule: { type: 'time', sets: 6, start: 10, cap: 20, step: 2, bilateral: 'arm' }, next: 'top' },
+    { exercise: 'oahsFinger', name: 'One arm + 2 fingers', rule: { type: 'time', sets: 6, start: 8, cap: 16, step: 2, bilateral: 'arm' }, next: 'top' },
+    { exercise: 'oahsFinger', name: 'One arm + 1 finger', rule: { type: 'time', sets: 6, start: 6, cap: 14, step: 2, bilateral: 'arm' } },
+  ],
+  { calibrate: true },
+);
+
+export interface TriesState {
+  /** Index into OAHS_TRY_SECONDS. */
+  level: number;
+}
+
+/** How long a free one-arm try must last to count as a yes, in seconds [Q04]. */
+export const OAHS_TRY_SECONDS = [2, 3, 5, 8, 10, 15, 20, 30];
+export const OAHS_TRIES = 12;
+/** Yes answers in one session that raise the bar to the next time. */
+export const OAHS_TRIES_PASS = 8;
+
+const oahsTries: LineDef<TriesState> = {
+  id: 'oahsTries',
+  progressive: true,
+  init: () => ({ level: 0 }),
+  target: (s) => {
+    const sec = OAHS_TRY_SECONDS[s.level]!;
+    return {
+      exercise: 'oahs',
+      kind: 'attempts',
+      name: 'One-arm handstand tries',
+      attempts: OAHS_TRIES,
+      alternate: true,
+      attemptQuestion: `Held ${sec} s?`,
+      note: `Alternate arms. Yes = the free hand stayed off for ${sec} s. ${OAHS_TRIES_PASS} yes out of ${OAHS_TRIES} raises it`,
+    };
+  },
+  advance(s, o) {
+    if (!o.prescription.progresses || o.result?.status !== 'complete') return s;
+    const yes = (o.result.attempts ?? []).filter(Boolean).length;
+    return yes >= OAHS_TRIES_PASS && s.level < OAHS_TRY_SECONDS.length - 1 ? { level: s.level + 1 } : s;
+  },
+  scale80: (s) => ({ level: Math.max(0, s.level - 1) }),
+};
+
+// Three rounds of max weight shifts, left then right. Logged, no rule: the best one shows in Statistics.
+const oahsShift = fixedLine('oahsShift', {
+  exercise: 'oahsShift',
+  kind: 'maxHold',
+  bilateral: 'arm',
+  attempts: 3,
+  note: '3 rounds, left then right, each as long as you can',
+});
+
+// The two-arm max still drives the handstand line; then 3 long holds at 75% of the best max [Q05].
+const handstandLong = fixedLine('handstandLong', (ctx): Target => {
+  const hs = ctx.states.handstand as HandstandState;
+  const sec = Math.max(10, round5(0.75 * hs.baseMax));
+  return {
+    exercise: 'handstand',
+    kind: 'hold',
+    name: 'Handstand, long holds',
+    seconds: repeat(3, sec),
+    cue: 'Long, quiet holds: 75% of your best max',
+    note: `Best max so far: ${hs.baseMax} s`,
+  };
+});
+
+// ---------- Push planche: full planche fresh, then the ladder down, then presses [Q06] ----------
+
+const plancheFull = stagedLine('plancheFull', [
+  { exercise: 'plancheFull', note: 'Fresh only. End each hold the moment the hips or arms give', rule: { type: 'time', sets: 3, start: 2, cap: 10, step: 1 } },
+]);
+
+const tuckPlanchePushup = stagedLine(
+  'tuckPlanchePushup',
+  [
+    { exercise: 'tuckPlanchePushup', rule: { type: 'dp', start: [5, 5, 5, 5], top: 8 }, next: 'top' },
+    { exercise: 'tuckPlanchePushup', name: 'Adv tuck planche push-ups', rule: { type: 'dp', start: [4, 4, 4, 4], top: 8 }, next: 'top' },
+    { exercise: 'tuckPlanchePushup', name: 'Straddle planche push-ups', rule: { type: 'dp', start: [3, 3, 3, 3], top: 6 } },
+  ],
+  { calibrate: true },
+);
+
 // ---------- Fixed lines ----------
 
 const plancheLight = fixedLine('plancheLight', (ctx): Target =>
@@ -295,6 +402,16 @@ const LIST: LineDef[] = [
   archer,
   archerAssisted,
   pseudoPlanche,
+  oahsSwing,
+  oahsTries,
+  oahsFinger,
+  oahsShift,
+  handstandLong,
+  plancheFull,
+  tuckPlanchePushup,
+  // Push conditioning (Day 7): light, fixed, never rated [Q07].
+  fixedLine('dipsEasy', { exercise: 'dips', kind: 'reps', name: 'Dips, easy', reps: [10, 10, 10], note: 'Bodyweight, smooth, far from failure' }),
+  fixedLine('pushupEasy', { exercise: 'pushup', kind: 'reps', reps: [15, 15, 15], note: 'Conditioning: 5 or more left in the tank' }),
   hspuB1,
   totalLine('hspuB2', 'hspu', 50),
   hspuB3,

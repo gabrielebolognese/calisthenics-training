@@ -663,3 +663,13 @@ kbd {
     animation: none;
   }
 }
+
+/* Skill days (one-arm handstand balance) [Q02]. */
+.chip.level-skill {
+  background: rgba(255, 214, 10, 0.14);
+  color: #ffd60a;
+}
+
+.week-card.level-skill {
+  border-top-color: #ffd60a;
+}

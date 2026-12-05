@@ -8,7 +8,9 @@ import type { Gtg } from '../engine/index';
 import { latestTest, week0Points } from '../engine/results';
 import type { SessionOptions } from '../engine/rules';
 import { weekPreview, type WeekDayPreview } from '../engine/week';
-import { DAYS, LEVEL_LABEL, type DayLevel } from '../plan/sessions';
+import { isTestKind } from '../plan/blocks';
+import { CURRENT_PLAN, planDay } from '../plan/plans';
+import { LEVEL_LABEL, type DayLevel } from '../plan/slots';
 import { GOALS } from '../plan/targets';
 import { warmupSeconds } from '../plan/warmup';
 import { Header } from '../ui/Header';
@@ -37,7 +39,7 @@ export function Today({
   const cv = useCloud();
   const cloudAlert = cv.hasToken && !cv.busy && (cv.status === 'fewer' || cv.status === 'auth' || cv.status === 'setup');
   const training = w.status === 'due' && cur.kind !== 'off' && today.prescription.lines.length > 0;
-  const tomorrow = `Day ${cur.pos.day}, ${cur.kind === 'off' ? 'rest day' : DAYS[cur.pos.day]!.name}`;
+  const tomorrow = `Day ${cur.pos.day}, ${cur.kind === 'off' ? 'rest day' : planDay(cur.plan, cur.pos.day).name}`;
   const pc = ctx.view === 'pc';
 
   const alerts = (today.alerts.length > 0 || cloudAlert) && (
@@ -64,7 +66,7 @@ export function Today({
           </div>
         }
         title={`Starts ${formatDate(w.availableFrom)}`}
-        foot="Day 1 is Push A. Here is what it looks like."
+        foot={`Day 1 is ${planDay(cur.plan, 1).name}. Here is what it looks like.`}
       />
     );
     list = <SessionList ctx={ctx} options={options} setOptions={setOptions} />;
@@ -157,7 +159,7 @@ export function Today({
 function levelOfToday(ctx: AppCtx): { level: DayLevel; label: string } | null {
   const cur = ctx.today.walk.current;
   if (cur.kind !== 'training') return null;
-  const level = DAYS[cur.pos.day]!.level;
+  const level = planDay(cur.plan, cur.pos.day).level;
   return { level, label: LEVEL_LABEL[level] };
 }
 
@@ -194,7 +196,7 @@ function WeekCard({ d }: { d: WeekDayPreview }) {
     ? 'Old plan'
     : d.kind === 'deload'
       ? 'Deload'
-      : d.kind === 'testPush' || d.kind === 'testPlanche'
+      : isTestKind(d.kind)
         ? 'Test'
         : LEVEL_LABEL[d.level];
   return (
@@ -299,12 +301,15 @@ function StreakCard({ ctx, training }: { ctx: AppCtx; training: boolean }) {
 function WeekStrip({ ctx }: { ctx: AppCtx }) {
   return (
     <div className="week" aria-label="This week">
-      {ctx.today.strip.map((d) => (
+      {ctx.today.strip.map((d) => {
+        const t = planDay(ctx.today.walk.done.find((x) => x.key === d.key)?.plan ?? CURRENT_PLAN, d.day);
+        return (
         <div key={d.key} className={`wday is-${d.state}`} aria-label={`Day ${d.day}: ${d.state}`}>
-          <span className="wday-name">{DAYS[d.day]!.name.replace('Off or tricking', 'Off')}</span>
+          <span className="wday-name">{t.short ?? t.name}</span>
           <span className="wday-dot num">{d.state === 'done' ? <Icon name="check" size={16} strokeWidth={3} /> : d.day}</span>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

@@ -163,7 +163,7 @@ function questionsFor(st: WorkStep): Question[] {
   const q: Question[] = [];
   if (st.kind === 'reps' && st.askBarHeight) q.push('barHeight');
   if (st.kind === 'maxHold' && st.askEndedBy) q.push('endedBy');
-  if ((st.kind === 'reps' || st.kind === 'emom' || st.kind === 'totalReps') && st.askEffort) q.push('effort');
+  if ((st.kind === 'reps' || st.kind === 'emom' || st.kind === 'totalReps' || st.kind === 'hold') && st.askEffort) q.push('effort');
   return q;
 }
 
@@ -350,7 +350,7 @@ export function reduce(s0: LiveSession, a: Action, now: number): LiveSession {
         return finishWork(record(s, st.lineIndex, { set: st.set, side: st.side, seconds, clean: false }), now);
       }
       if (p.k === 'stopwatch' && st.kind === 'maxHold') {
-        return finishWork(record(s, st.lineIndex, { set: 0, side: st.side, seconds: realSeconds(s, now - p.startedAt), clean: true }), now);
+        return finishWork(record(s, st.lineIndex, { set: st.set, side: st.side, seconds: realSeconds(s, now - p.startedAt), clean: true }), now);
       }
       return s;
 
@@ -406,6 +406,8 @@ export function toSessionLog(s: LiveSession, now: number): SessionLog {
     finishedAt: now,
     finishedEarly: s.finishedEarly || undefined,
     title: s.prescription.title,
+    // A session started before the update has no plan in its prescription: it was the push-only plan.
+    plan: s.prescription.plan,
     lines: s.results,
   };
 }

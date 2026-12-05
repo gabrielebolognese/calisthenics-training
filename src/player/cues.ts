@@ -37,7 +37,10 @@ function enterCue(s: LiveSession): Cue | null {
         const side = st.sideLabel ? `, ${st.sideLabel.toLowerCase()}` : '';
         return { say: `${setText(st.set, st.sets)}${st.name}${side}. ${st.seconds} seconds.` };
       }
-      if (st.kind === 'maxHold') return { say: `${st.name}. Max hold.` };
+      if (st.kind === 'maxHold') {
+        const side = st.sideLabel ? `, ${st.sideLabel.toLowerCase()}` : '';
+        return { say: `${st.name}${side}. Max hold.` };
+      }
       if (st.kind === 'emom') return { say: `${st.name}. ${st.rounds} rounds of ${st.reps}.` };
       return null;
     case 'hold':
@@ -65,7 +68,8 @@ function enterCue(s: LiveSession): Cue | null {
     case 'practice':
       return st.kind === 'practice' ? { say: `${st.name}. ${st.minutes} minutes.` } : null;
     case 'attempt':
-      return st.kind === 'attempts' ? { say: `Attempt ${p.i + 1} of ${st.count}.` } : null;
+      if (st.kind !== 'attempts') return null;
+      return { say: `Attempt ${p.i + 1} of ${st.count}.${st.alternate ? (p.i % 2 === 0 ? ' Left arm.' : ' Right arm.') : ''}` };
     default:
       return null;
   }
