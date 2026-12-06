@@ -1,6 +1,6 @@
 # DECISIONS
 
-Each line records one gap: what the PDF (or the brief) left open, what I chose, and why. Since 2026-12-05 the plan is one-arm handstand and planche focused: the Q rows win over the P rows (push-only plan, 2026-11-24), and both win over the D rows where they disagree. ⚑ marks a choice that changes training content in a way you'd notice. You confirmed all ⚑ choices on 2026-10-15; D24 changed as a result of your answer. Ids are referenced from `PLAN_SPEC.md` as `[Dnn]`.
+Each line records one gap: what the PDF (or the brief) left open, what I chose, and why. Since 2026-12-05 the plan is one-arm handstand and planche focused, and since 2026-12-06 it needs no bar (Q15): the Q rows win over the P rows (push-only plan, 2026-11-24), and both win over the D rows where they disagree. ⚑ marks a choice that changes training content in a way you'd notice. You confirmed all ⚑ choices on 2026-10-15; D24 changed as a result of your answer. Ids are referenced from `PLAN_SPEC.md` as `[Dnn]`.
 
 ## Reading the PDF
 
@@ -151,6 +151,14 @@ You asked for a one-arm handstand and planche focused plan: push split into stre
 | Q12 | What happens to the sessions you already logged. | Every session now records the plan it was done under. Sessions before 2026-12-05 replay through the push-only plan's week (and plan v1's through that, as before), so their lines keep their numbers and keep feeding progression, even where a line moved day (HSPU from Day 4 to Day 1, planche to Day 5). A Day 3 or Day 7 rest day that came before 2026-12-05 stays done as a rest day; from 2026-12-05 every day follows the new week. Backups now say version 3, so an older copy of the app refuses them instead of misreading them. | Nothing restarts, and history stays true. The abs lines changed shape (4 sets, new loads): the few sessions logged with the push-only plan's abs count as not progressed. |
 | Q13 | Goals. | One-arm handstand added: 10 s per arm with the free hand off (realistic by week 24: 3 to 5 s per arm), tested on Day 3 of test weeks; like the archer, the weaker arm counts. Planche target raised to a full planche for 5 clean seconds. Logs shows a one-arm card: finger level, the try bar, best weight shift per arm, latest tests. | The plan's two main goals now have targets that match where you are. |
 | Q14 | GTG. | Still optional and wall HSPU only, now on Day 4 (Abs B). Never in deload or test weeks. | The off day it lived on is gone. Day 2 follows the strength day and Day 6 comes before conditioning and strength, so Day 4 crowds HSPU work the least. |
+
+## No bar, home only (your request, 2026-12-06)
+
+You no longer have a bar: everything happens at home. This section beats Q08 and Q09 where they disagree.
+
+| # | Ambiguous | Chosen | Why |
+|---|---|---|---|
+| Q15 ⚑ | What replaces the exercises that needed a bar. | Hanging leg raise → lying leg raise, the hips lifting off the floor at the top and 3 s down (same steps: 4 x 10 → 4 x 15, then +3 kg 4 x 10 → 4 x 20, then slow at +3 kg). Hanging windshield wipers → lying ones with ankle weights (+3 kg 3 x 6 → 3 x 10 per side), then slow at +3 kg (3 s to each side). Straight bar dips → dips between two sturdy chairs or on a kitchen counter corner, same numbers (DP1). Warm-ups: pike shrugs replace scapular pulls, easy lying leg raises replace the dead hang. Abs B is now called "Abs B (lower abs)". Nothing else changes: same days, same order, same sets. | Lying leg raises are easier than hanging ones, so lifting the hips at the top and lowering slowly is what keeps them hard; the lines still calibrate, so an Easy rating jumps straight to the ankle weights. The lines keep their progress; an abs session you logged on the bar before this replays with the floor names. |
 
 ## Suggestions (not built)
 - "Short on time" mode that drops accessories first ("cut accessories first, never blocks 2 and 3").

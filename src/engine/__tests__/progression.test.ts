@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ABS_LINES } from '../../plan/abs';
+import { EXERCISES } from '../../plan/exercises';
 import { LINES } from '../../plan/progression';
+import { ABS_WARMUP, WARMUP } from '../../plan/warmup';
 import type { LineId } from '../../plan/types';
 import { addDays } from '../dates';
 import { describeTarget } from '../describe';
@@ -362,7 +365,7 @@ describe('abs variations', () => {
     for (let i = 0; i < 40; i++) s = step('legRaise', s, outcome(true, 'right'));
     expect(tgt('legRaise', s)).toBe('+3 kg 4 x 20');
     s = step('legRaise', s, outcome(true, 'right'));
-    expect(LINES.legRaise.target(s, ctx())!.name).toBe('Slow hanging leg raise');
+    expect(LINES.legRaise.target(s, ctx())!.name).toBe('Slow lying leg raise');
     expect(tgt('legRaise', s)).toBe('+3 kg 4 x 10');
     for (let i = 0; i < 30; i++) s = step('legRaise', s, outcome(true, 'right'));
     expect(tgt('legRaise', s)).toBe('+3 kg 4 x 15');
@@ -375,14 +378,31 @@ describe('abs variations', () => {
     expect(tgt('legRaise', LINES.legRaise.scale80!(s, DEFAULT_SETTINGS))).toBe('+3 kg 4 x 8');
   });
 
-  it('windshield wipers: lying 3x8 → 3x12 per side, then hanging 3x4, then hanging at +3 kg', () => {
+  it('windshield wipers, all lying (no bar): 3x8 → 3x12 per side, then +3 kg 3x6 → 3x10, then slow at +3 kg', () => {
     let s = LINES.windshieldWiper.init(makeInput().baselines, DEFAULT_SETTINGS);
     expect(tgt('windshieldWiper', s)).toBe('3 x 8 per side');
     for (let i = 0; i < 13; i++) s = step('windshieldWiper', s, outcome(true, 'right'));
-    expect(LINES.windshieldWiper.target(s, ctx())!.name).toBe('Hanging windshield wiper');
-    expect(tgt('windshieldWiper', s)).toBe('3 x 4 per side');
+    expect(LINES.windshieldWiper.target(s, ctx())!.name).toBe('Lying windshield wiper');
+    expect(tgt('windshieldWiper', s)).toBe('+3 kg 3 x 6 per side');
     for (let i = 0; i < 13; i++) s = step('windshieldWiper', s, outcome(true, 'right'));
-    expect(tgt('windshieldWiper', s)).toBe('+3 kg 3 x 4 per side');
+    expect(LINES.windshieldWiper.target(s, ctx())!.name).toBe('Slow lying windshield wiper');
+    expect(tgt('windshieldWiper', s)).toBe('+3 kg 3 x 6 per side');
+  });
+
+  it('no abs line, dips or warm-up needs a bar, at any stage [Q15]', () => {
+    const text: string[] = [...WARMUP, ...ABS_WARMUP].map((w) => w.name);
+    const ids = [...ABS_LINES.map((d) => d.id), 'dips', 'dipsEasy'] as LineId[];
+    for (const id of ids) {
+      const def = LINES[id];
+      let s = def.init(makeInput().baselines, DEFAULT_SETTINGS);
+      for (let i = 0; i < 80; i++) {
+        const t = def.target(s, ctx())!;
+        text.push(t.name ?? '', t.note ?? '', EXERCISES[t.exercise].name, t.cue ?? EXERCISES[t.exercise].cue);
+        if (!def.advance) break;
+        s = step(id, s, outcome(true, 'right'));
+      }
+    }
+    for (const n of text) expect(n).not.toMatch(/\bhang|toes to|\bbars?\b|pull-up/i);
   });
 
   it('dragon flags: 4x5 → 4x8, then slow, then slow with +3 kg, then 8 s negatives', () => {

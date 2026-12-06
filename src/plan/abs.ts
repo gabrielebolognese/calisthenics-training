@@ -1,6 +1,7 @@
 // PLAN_SPEC §0.3. Three abs days (Days 2, 4, 6), built to leave you sore [Q08–Q10]: 4 or 5 exercises,
 // 15 to 17 hard sets each, last set of every exercise to failure (dragon flags stop one rep short),
 // slow negatives, a hollow-hold finisher. Each main exercise trains twice a week.
+// Everything is done at home on the floor: no bar since 2026-12-06 [Q15].
 // Every line calibrates its own start [P06]: until a session is rated Right or Hard, Easy jumps ahead.
 import { stagedLine, type LineDef } from '../engine/rules';
 
@@ -58,37 +59,49 @@ export const ABS_LINES: LineDef[] = [
     ],
     { calibrate: true },
   ),
-  // Abs A and B. Bodyweight 4x10 → 4x15, then +3 kg 4x10 → 4x20, then +3 kg slow 4x10 → 4x15 [P05].
+  // Abs A and B. Lying (no bar since 2026-12-06 [Q15]): bodyweight 4x10 → 4x15 with the hips lifting at the top,
+  // then +3 kg 4x10 → 4x20, then +3 kg slow 4x10 → 4x15 [P05].
   stagedLine(
     'legRaise',
     [
-      { exercise: 'legRaise', note: 'Toes to the bar. Last set to failure', rule: { type: 'dp', start: [10, 10, 10, 10], top: 15 }, next: 'top' },
       {
         exercise: 'legRaise',
-        note: 'Ankle weights. Last set to failure',
+        note: 'Hips off the floor at the top, 3 s down. Last set to failure',
+        rule: { type: 'dp', start: [10, 10, 10, 10], top: 15 },
+        next: 'top',
+      },
+      {
+        exercise: 'legRaise',
+        note: 'Ankle weights, hips off the floor at the top. Last set to failure',
         rule: { type: 'dp', start: [10, 10, 10, 10], top: 20, load: legs },
         next: 'top',
       },
       {
         exercise: 'legRaise',
-        name: 'Slow hanging leg raise',
-        note: '3 s up, 3 s down, ankle weights',
+        name: 'Slow lying leg raise',
+        note: '3 s up, 4 s down, ankle weights. Heels never touch the floor',
         rule: { type: 'dp', start: [10, 10, 10, 10], top: 15, load: legs },
       },
     ],
     { calibrate: true },
   ),
-  // Abs B and C. Lying, then hanging, then hanging at +3 kg.
+  // Abs B and C. Lying only (no bar [Q15]): bodyweight, then ankle weights, then slow with ankle weights.
   stagedLine(
     'windshieldWiper',
     [
       { exercise: 'windshieldWiper', name: 'Lying windshield wiper', rule: { type: 'dp', start: [8, 8, 8], top: 12, perSide: true }, next: 'top' },
-      { exercise: 'windshieldWiper', name: 'Hanging windshield wiper', rule: { type: 'dp', start: [4, 4, 4], top: 8, perSide: true }, next: 'top' },
       {
         exercise: 'windshieldWiper',
-        name: 'Hanging windshield wiper',
+        name: 'Lying windshield wiper',
         note: 'Ankle weights',
-        rule: { type: 'dp', start: [4, 4, 4], top: 8, perSide: true, load: legs },
+        rule: { type: 'dp', start: [6, 6, 6], top: 10, perSide: true, load: legs },
+        next: 'top',
+      },
+      {
+        exercise: 'windshieldWiper',
+        name: 'Slow lying windshield wiper',
+        note: '3 s down to each side, ankle weights. Feet stop just above the floor',
+        rule: { type: 'dp', start: [6, 6, 6], top: 10, perSide: true, load: legs },
       },
     ],
     { calibrate: true },

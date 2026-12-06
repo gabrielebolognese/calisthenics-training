@@ -126,7 +126,7 @@ describe('the switch week: push-only sessions, then the new plan [Q12]', () => {
       [3, 'off', 2, '2026-12-02'],
     ]);
     expect(t.walk.current).toMatchObject({ pos: { day: 4 }, plan: 3, kind: 'training' });
-    expect(t.prescription.title).toBe('Abs B (hanging)');
+    expect(t.prescription.title).toBe('Abs B (lower abs)');
   });
 
   it('shows the week as it was, then as it will be', () => {
@@ -136,7 +136,7 @@ describe('the switch week: push-only sessions, then the new plan [Q12]', () => {
       [1, 'done', true, 'Push A (intensity)'],
       [2, 'done', true, 'Abs A (loaded first)'],
       [3, 'done', true, 'Off or tricking'],
-      [4, 'today', false, 'Abs B (hanging)'],
+      [4, 'today', false, 'Abs B (lower abs)'],
       [5, 'upcoming', false, 'Push planche (holds and presses)'],
       [6, 'upcoming', false, 'Abs C (burnout)'],
       [7, 'upcoming', false, 'Push conditioning (light)'],

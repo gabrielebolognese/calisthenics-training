@@ -13,7 +13,7 @@ The PDF was the source of truth for training content until 2026-11-24, when you 
 
 ---
 
-## 0. Current plan: one-arm handstand and planche (since 2026-12-05) [Q01–Q14]
+## 0. Current plan: one-arm handstand and planche (since 2026-12-05) [Q01–Q15]
 
 You changed the plan again: four push days with their own focus (strength, balance, planche, conditioning) alternating with three abs days. This section is the plan the app runs. The push-only plan it replaced is kept in Appendix A: sessions logged before 2026-12-05 replay through it [Q12]. The sections after this one are the original PDF extraction: their rules still apply to every line that is still here (handstand, planche, 90°, archer, HSPU, dips, pseudo planche, L-sit, deloads, tests, recovery), and where they conflict with this section, this section wins. Sections marked **(v1)** are replaced.
 
@@ -22,14 +22,14 @@ You changed the plan again: four push days with their own focus (strength, balan
 | Day | Session | Level | Main work | Time (app estimate, week 1) |
 |---|---|---|---|---|
 | 1 | Push strength (dynamic) | Hard | Handstand, 90° push-ups, HSPU, archer HSPU, 90° holds and negatives, dips | ~70 min |
-| 2 | Abs A (heavy) | Abs | Dragon flag, weighted sit-up, weighted Russian twist, hanging leg raise, hollow hold | ~33 min |
+| 2 | Abs A (heavy) | Abs | Dragon flag, weighted sit-up, weighted Russian twist, lying leg raise, hollow hold | ~33 min |
 | 3 | Push balance (one-arm handstand) | Skill | Swings, one-arm tries, one arm + fingers, max weight shift (~70%); handstand max and long holds | ~73 min |
-| 4 | Abs B (hanging) | Abs | Hanging leg raise, windshield wiper, weighted V-up, weighted sit-up, hollow hold | ~30 min |
+| 4 | Abs B (lower abs) | Abs | Lying leg raise, windshield wiper, weighted V-up, weighted sit-up, hollow hold | ~30 min |
 | 5 | Push planche (holds and presses) | Hard | Full planche, adv tuck or half-straddle, one-leg (until the switch), tuck planche push-ups, pseudo planche push-ups, leans | ~60 min |
 | 6 | Abs C (burnout) | Abs | Dragon flag, weighted V-up, windshield wiper, weighted Russian twist (45 s rests), hollow hold | ~28 min |
 | 7 | Push conditioning (light) | Easy | Handstand practice, easy HSPU, easy dips, push-ups, L-sit | ~41 min |
 
-No fixed rest day [Q02]: rest when you need to and the plan waits. Weekly exposures: handstand 3 (Days 1, 3, 7), one-arm work 1 (Day 3), straight-arm planche 1 (Day 5), HSPU 2 (Days 1, 7), abs 3 days with each main exercise twice. Push days warm up with §4 (10 min); abs days with the abs warm-up [P08].
+No fixed rest day [Q02]: rest when you need to and the plan waits. Weekly exposures: handstand 3 (Days 1, 3, 7), one-arm work 1 (Day 3), straight-arm planche 1 (Day 5), HSPU 2 (Days 1, 7), abs 3 days with each main exercise twice. Everything is done at home with no bar [Q15]: dips between two chairs or on a counter corner, leg raises and wipers lying on the floor. Push days warm up with §4 (10 min, pike shrugs in place of scapular pulls); abs days with the abs warm-up [P08] (easy lying leg raises in place of the dead hang).
 
 ### 0.2 Sessions, week 1
 
@@ -80,7 +80,7 @@ No fixed rest day [Q02]: rest when you need to and the plan waits. Weekly exposu
 
 **Days 2, 4, 6: Abs A, B, C.** Last set of every exercise to failure; dragon flags stop one rep short [Q08].
 
-| Line | Abs A (heavy) | Abs B (hanging) | Abs C (burnout) | Week 1 | Rule |
+| Line | Abs A (heavy) | Abs B (lower abs) | Abs C (burnout) | Week 1 | Rule |
 |---|---|---|---|---|---|
 | `dragonFlag` | 1st, 90 s, RIR 1 | | 1st, 90 s, RIR 1 | 4 x 5 | AB1 |
 | `weightedSitup` | 2nd, 75 s | 4th, 75 s | | +10 kg 4 x 6 | AB2 |
@@ -103,12 +103,12 @@ No fixed rest day [Q02]: rest when you need to and the plan waits. Weekly exposu
 | AB1 | Dragon flag | 4 x 5 | DP; calibrating | 4 x 8 → 4 s down 4 x 5 → 4 x 8 → 4 s down +3 kg → 8 s negatives +3 kg 4 x 4 → 4 x 6 | hold | Q09 |
 | AB2 | Weighted sit-up | +10 kg 4 x 6 | DP; calibrating: Easy adds a plate | 4 x 10 | + plate, back to 4 x 6 | Q08 |
 | AB3 | Weighted Russian twist | +5 kg 3 x 10 per side | DP; calibrating | 3 x 15 | + plate, back to 3 x 10 | Q08 |
-| AB4 | Hanging leg raise | 4 x 10 | DP; calibrating | 4 x 15 → +3 kg 4 x 10 → 4 x 20 → slow +3 kg 4 x 10 → 4 x 15 | hold; never above 3 kg | P05, Q09 |
-| AB5 | Windshield wiper | lying 3 x 8 per side | DP; calibrating | 3 x 12 → hanging 3 x 4 → 3 x 8 → hanging +3 kg 3 x 4 → 3 x 8 | hold | Q09 |
+| AB4 | Lying leg raise, hips off the floor at the top, 3 s down | 4 x 10 | DP; calibrating | 4 x 15 → +3 kg 4 x 10 → 4 x 20 → slow (3 s up, 4 s down) +3 kg 4 x 10 → 4 x 15 | hold; never above 3 kg | P05, Q09, Q15 |
+| AB5 | Windshield wiper, lying | 3 x 8 per side | DP; calibrating | 3 x 12 → +3 kg 3 x 6 → 3 x 10 → slow (3 s to each side) +3 kg 3 x 6 → 3 x 10 | hold | Q09, Q15 |
 | AB6 | Weighted V-up | +5 kg 3 x 8 | DP; calibrating | 3 x 12 | + plate, back to 3 x 8 | Q08 |
 | AB7 | Hollow hold | 2 x 30 s | +3 s; calibrating | 60 s → plate overhead 30 → 60 s → plate and ankle weights 30 → 60 s | hold | Q09 |
 
-Unchanged from earlier: H1 (handstand), N1 to N3 (90°), S1 to S3 (HSPU), A1 (archer), PP1 (pseudo planche), P1, P2, P3 (planche), PL (leans), DP1 (dips), ES (easy HSPU), D41 (L-sit). Calibration [P06] [Q10]: until a session on the line is rated Right or Hard, a clean session rated Easy jumps ahead. Max weight shifts are logged only; the best per arm shows in Logs.
+Unchanged from earlier: H1 (handstand), N1 to N3 (90°), S1 to S3 (HSPU), A1 (archer), PP1 (pseudo planche), P1, P2, P3 (planche), PL (leans), DP1 (dips, now between two chairs [Q15]), ES (easy HSPU), D41 (L-sit). Calibration [P06] [Q10]: until a session on the line is rated Right or Hard, a clean session rated Easy jumps ahead. Max weight shifts are logged only; the best per arm shows in Logs.
 
 ### 0.4 Deload and test weeks [Q11]
 

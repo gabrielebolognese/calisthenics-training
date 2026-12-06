@@ -1,4 +1,4 @@
-// The current plan (since 2026-12-05): one-arm handstand and planche focused [Q01–Q14].
+// The current plan (since 2026-12-05): one-arm handstand and planche focused [Q01–Q14]. No bar, home only [Q15].
 // Four push days (strength, balance, planche, conditioning) alternate with three abs days.
 // PLAN_SPEC §0. Rest in seconds.
 import { ABS_RIR } from './abs';
@@ -60,7 +60,7 @@ export const DAYS: Record<number, DayTemplate> = {
   4: {
     day: 4,
     name: 'Abs B',
-    focus: 'hanging',
+    focus: 'lower abs',
     level: 'abs',
     minutes: '~30 min',
     slots: [abs('legRaise'), abs('windshieldWiper'), abs('weightedVup'), abs('weightedSitup', 75), FINISHER],

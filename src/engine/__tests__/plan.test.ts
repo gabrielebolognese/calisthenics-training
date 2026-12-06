@@ -32,7 +32,7 @@ describe('week 1 numbers', () => {
       'Push strength (dynamic)',
       'Abs A (heavy)',
       'Push balance (one-arm handstand)',
-      'Abs B (hanging)',
+      'Abs B (lower abs)',
       'Push planche (holds and presses)',
       'Abs C (burnout)',
       'Push conditioning (light)',
@@ -90,7 +90,7 @@ describe('week 1 numbers', () => {
     expect(share).toBeLessThan(0.85);
   });
 
-  it('Day 4: Abs B, hanging first', () => {
+  it('Day 4: Abs B, leg raises first', () => {
     expect(w[4]!.prescription.lines.map((l) => l.line)).toEqual(['legRaise', 'windshieldWiper', 'weightedVup', 'weightedSitup', 'hollowHold']);
     // Day 2 went clean, so the lines it shares already moved one rep.
     expect(describeTarget(w[4]!.prescription.lines[0]!)).toBe('11, 10, 10, 10');
