@@ -543,6 +543,24 @@ textarea:focus {
   margin: 6px 0 0;
 }
 
+.skip-row {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .hero-foot {
   color: var(--text-2);
   font-size: 15px;

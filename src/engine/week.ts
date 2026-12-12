@@ -24,6 +24,8 @@ export interface WeekDayPreview {
   lines: { name: string; what: string }[];
   /** A day done under an earlier plan (plan v1 or the push-only plan) [P10] [Q12]. */
   legacy?: boolean;
+  /** Passed with "Skip this session" [Q16]. */
+  skip?: 'trained' | 'skipped';
 }
 
 const levelOf = (kind: DayKind, day: number, plan: PlanVersion): DayLevel => {
@@ -56,6 +58,20 @@ export function weekPreview(t: Today, input: EngineInput): WeekDayPreview[] {
         minutes: 0,
         lines: doneDay.session.lines.map((l) => ({ name: lineLabel(l.line), what: '' })),
         legacy: true,
+      };
+    }
+    if (doneDay?.skip) {
+      return {
+        day: d.day,
+        key: d.key,
+        state: d.state,
+        kind,
+        level: levelOf(kind, d.day, plan),
+        name: template.name,
+        title: template.name,
+        minutes: 0,
+        lines: [],
+        skip: doneDay.skip.trained ? 'trained' : 'skipped',
       };
     }
     let presc: SessionPrescription | null = null;

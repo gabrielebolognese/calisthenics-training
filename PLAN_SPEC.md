@@ -15,6 +15,8 @@ The PDF was the source of truth for training content until 2026-11-24, when you 
 
 ## 0. Current plan: one-arm handstand and planche (since 2026-12-05) [Q01–Q15]
 
+Skipping a session and training more than one session a day: §3.4, Q16–Q17.
+
 You changed the plan again: four push days with their own focus (strength, balance, planche, conditioning) alternating with three abs days. This section is the plan the app runs. The push-only plan it replaced is kept in Appendix A: sessions logged before 2026-12-05 replay through it [Q12]. The sections after this one are the original PDF extraction: their rules still apply to every line that is still here (handstand, planche, 90°, archer, HSPU, dips, pseudo planche, L-sit, deloads, tests, recovery), and where they conflict with this section, this section wins. Sections marked **(v1)** are replaced.
 
 ### 0.1 The week
@@ -238,7 +240,8 @@ Note: in this table, straddle lever, half-straddle planche and +10 kg MU appear 
 - Position = cycle number, block (1–3), week (1–24 overall, 1–8 inside the block), day (1–7). `block = ceil(week / 8)`.
 - Missed a day: shift the cycle, never double up. (p.14)
 - Today = the next uncompleted cycle day. [B]
-- At most one cycle day can be completed per local calendar date. A session belongs to the date it started on. [B] [D55]
+- More than one cycle day can be completed on the same date ("Do the next session now"); after a session the next day is shown as up tomorrow. A session belongs to the date it started on. [D55] [Q17]
+- "Skip this session" passes the current day at once without a session: no line moves, it never counts as failed, and the next day is up the same date. "Trained without the app" keeps the streak. [Q16]
 - Off days (3 and 7) complete automatically when the calendar date on which they became due ends. [B]
 - The week number goes up after Day 7. Weeks 8, 16 and 24 are deload and test weeks. [B]
 - Early deload weeks can be inserted (§12). They don't count toward the 24 weeks. [D45]

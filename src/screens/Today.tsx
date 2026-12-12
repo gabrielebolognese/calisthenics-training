@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { formatDate, formatLongDate, plural, positionShort, type AppCtx } from '../app/context';
-import { saveCheckin, saveGtg } from '../db/repo';
+import { removeSkip, saveCheckin, saveGtg } from '../db/repo';
 import { cloud, useCloud } from '../cloud';
 import { backupFileName, exportJson, shareFile } from '../db/exportImport';
+import { localDate } from '../engine/dates';
 import { describeTarget } from '../engine/describe';
 import type { Gtg } from '../engine/index';
 import { latestTest, week0Points } from '../engine/results';
@@ -36,6 +37,9 @@ export function Today({
   const w = today.walk;
   const cur = w.current;
   const [checkIn, setCheckIn] = useState<number | null>(null);
+  // "Do the next session now" after today's is done: no one-session-a-day limit [Q17].
+  const [early, setEarly] = useState(false);
+  const [skipAsk, setSkipAsk] = useState(false);
   const cv = useCloud();
   const cloudAlert = cv.hasToken && !cv.busy && (cv.status === 'fewer' || cv.status === 'auth' || cv.status === 'setup');
   const training = w.status === 'due' && cur.kind !== 'off' && today.prescription.lines.length > 0;
@@ -70,7 +74,7 @@ export function Today({
       />
     );
     list = <SessionList ctx={ctx} options={options} setOptions={setOptions} />;
-  } else if (w.status === 'doneToday') {
+  } else if (w.status === 'doneToday' && !early) {
     hero = (
       <Hero
         ctx={ctx}
@@ -80,8 +84,15 @@ export function Today({
           </div>
         }
         title="Done for today"
-        foot={`Tomorrow: ${tomorrow}. One cycle day per date, never double up.`}
-      />
+        foot={`Next: ${tomorrow}. It's up tomorrow, or now if you want another session today.`}
+      >
+        <div className="stack" style={{ marginTop: 16 }}>
+          <button className="btn btn-block" onClick={() => setEarly(true)}>
+            Do the next session now
+          </button>
+          <SkipRow ctx={ctx} onSkip={() => setSkipAsk(true)} />
+        </div>
+      </Hero>
     );
   } else if (cur.kind === 'off') {
     hero = (
@@ -116,12 +127,28 @@ export function Today({
         }
         foot={warm ? `Starts with the ${warm} min warm-up.` : undefined}
         chips
-      />
+      >
+        <SkipRow ctx={ctx} onSkip={() => setSkipAsk(true)} />
+      </Hero>
     );
     list = <SessionList ctx={ctx} options={options} setOptions={setOptions} />;
   }
 
-  const sheet = checkIn !== null && <CheckInSheet ctx={ctx} weekSeq={checkIn} onClose={() => setCheckIn(null)} />;
+  const sheet = (
+    <>
+      {checkIn !== null && <CheckInSheet ctx={ctx} weekSeq={checkIn} onClose={() => setCheckIn(null)} />}
+      {skipAsk && (
+        <SkipSheet
+          ctx={ctx}
+          onClose={() => setSkipAsk(false)}
+          onSkipped={() => {
+            setSkipAsk(false);
+            setEarly(false);
+          }}
+        />
+      )}
+    </>
+  );
 
   if (pc) {
     return (
@@ -186,7 +213,7 @@ const STATE_LABEL: Record<WeekDayPreview['state'], string> = {
   today: 'Today',
   next: 'Next',
   upcoming: '',
-  skipped: 'Missed',
+  skipped: 'Skipped',
 };
 
 const shortTitle = (t: string) => t.replace(/ \(.*\)$/, '');
@@ -222,7 +249,15 @@ function WeekCard({ d }: { d: WeekDayPreview }) {
           ))}
         </ul>
       ) : (
-        <p className="small muted week-rest">{d.day === 3 ? 'Off or tricking' : 'Full rest'}</p>
+        <p className="small muted week-rest">
+          {d.skip === 'trained'
+            ? 'Trained without the app'
+            : d.skip
+              ? 'Skipped: numbers unchanged'
+              : d.day === 3
+                ? 'Off or tricking'
+                : 'Full rest'}
+        </p>
       )}
       {d.minutes > 0 && (
         <div className="week-min small muted">
@@ -271,7 +306,9 @@ function StreakCard({ ctx, training }: { ctx: AppCtx; training: boolean }) {
   const hint = s.today
     ? w.status === 'doneToday'
       ? 'Today’s session is in.'
-      : 'Rest day, kept as planned.'
+      : w.current.kind === 'off'
+        ? 'Rest day, kept as planned.'
+        : 'Today already counts.'
     : s.current
       ? training
         ? `Train today to make it ${s.current + 1}.`
@@ -609,6 +646,66 @@ function CycleDone({ ctx }: { ctx: AppCtx }) {
         Start next cycle
       </button>
     </>
+  );
+}
+
+/** "Skip this session", and Undo right after a skip made today [Q16]. */
+function SkipRow({ ctx, onSkip }: { ctx: AppCtx; onSkip: () => void }) {
+  const last = ctx.today.walk.done.at(-1);
+  const undoable = last?.skip && localDate(last.skip.at) === ctx.today.date ? last : null;
+  const undo = async () => {
+    if (!undoable?.skip) return;
+    await removeSkip(undoable.skip.at);
+    await ctx.refresh();
+    void cloud.auto();
+  };
+  return (
+    <div className="skip-row">
+      <button className="btn btn-ghost btn-small" onClick={onSkip}>
+        Skip this session
+      </button>
+      {undoable && (
+        <div className="small muted">
+          Day {undoable.pos.day} {undoable.skip!.trained ? 'marked as trained without the app' : 'skipped'}.{' '}
+          <button className="link-btn" onClick={() => void undo()}>
+            Undo
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SkipSheet({ ctx, onClose, onSkipped }: { ctx: AppCtx; onClose: () => void; onSkipped: () => void }) {
+  const cur = ctx.today.walk.current;
+  const [busy, setBusy] = useState(false);
+  const skip = async (trained: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    await ctx.addEvent({ type: 'skipDay', at: ctx.now, key: cur.key, date: ctx.today.date, trained });
+    void cloud.auto();
+    onSkipped();
+  };
+  return (
+    <Sheet title={`Skip Day ${cur.pos.day}, ${planDay(cur.plan, cur.pos.day).name}?`} onClose={onClose}>
+      <p className="small muted" style={{ margin: 0 }}>
+        The app moves on to the next session right away. Nothing is logged for this one, and it never counts as failed: every
+        exercise keeps the numbers it has now.
+        {isTestKind(cur.kind) && ' No test result is saved, so your goals keep the last test.'}
+      </p>
+      <button className="btn btn-primary btn-block" disabled={busy} onClick={() => void skip(true)}>
+        I trained it without the app
+      </button>
+      <button className="btn btn-block" disabled={busy} onClick={() => void skip(false)}>
+        Skip it, I didn't train
+      </button>
+      <p className="small muted" style={{ margin: 0 }}>
+        Trained without the app keeps your streak. You can undo either one today.
+      </p>
+      <button className="btn btn-ghost btn-block" onClick={onClose}>
+        Cancel
+      </button>
+    </Sheet>
   );
 }
 

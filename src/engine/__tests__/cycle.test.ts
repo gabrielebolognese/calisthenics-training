@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { walk } from '../cycle';
 import { addDays } from '../dates';
-import { makeInput, runDays, START, todayAt, trainOn } from './helpers';
+import { streak } from '../stats';
+import { makeInput, runDays, skipOn, START, todayAt, trainAgain, trainOn } from './helpers';
 
 describe('cycle: which day is today', () => {
   it('starts at cycle 1, week 1, day 1 on the start date', () => {
@@ -15,14 +16,116 @@ describe('cycle: which day is today', () => {
     expect(todayAt(makeInput(), addDays(START, -2)).walk.status).toBe('notStarted');
   });
 
-  it('never doubles up: after a session the next day waits for tomorrow', () => {
+  it('after a session the next day is up tomorrow, or the same day if you choose [Q17]', () => {
     const input = makeInput();
     trainOn(input, START);
     const later = todayAt(input, START);
     expect(later.walk.status).toBe('doneToday');
     expect(later.walk.current.pos.day).toBe(2);
-    expect(trainOn(input, START)).toBeNull();
+    expect(trainOn(input, START)).toBeNull(); // the day-by-day helper waits for tomorrow
     expect(todayAt(input, addDays(START, 1)).walk.status).toBe('due');
+
+    expect(trainAgain(input, START)).not.toBeNull(); // "Do the next session now": Day 2 the same day
+    const t = todayAt(input, START);
+    expect(t.walk.done.map((d) => [d.pos.day, d.date])).toEqual([
+      [1, START],
+      [2, START],
+    ]);
+    expect(t.walk.current.pos.day).toBe(3);
+    expect(t.walk.status).toBe('doneToday');
+    const tomorrow = todayAt(input, addDays(START, 1));
+    expect(tomorrow.walk.current.pos.day).toBe(3);
+    expect(tomorrow.walk.status).toBe('due');
+  });
+
+  it('two sessions on one date progress exactly like two sessions on two dates [Q17]', () => {
+    const a = makeInput();
+    trainOn(a, START);
+    trainOn(a, addDays(START, 1));
+    const b = makeInput();
+    trainOn(b, START);
+    trainAgain(b, START);
+    const ta = todayAt(a, addDays(START, 2));
+    const tb = todayAt(b, addDays(START, 1));
+    expect(tb.walk.current.key).toBe(ta.walk.current.key);
+    expect(tb.fold.states).toEqual(ta.fold.states);
+    expect(tb.prescription.lines).toEqual(ta.prescription.lines);
+  });
+
+  it('skip: the next day is up at once and no number moves [Q16]', () => {
+    const input = makeInput();
+    trainOn(input, START); // Day 1
+    const tue = addDays(START, 1);
+    const before = todayAt(input, tue);
+    expect(before.walk.current.pos.day).toBe(2);
+    const key = skipOn(input, tue);
+    const after = todayAt(input, tue);
+    expect(after.walk.status).toBe('due');
+    expect(after.walk.current.pos.day).toBe(3);
+    // Not a session, not failed: every line state and the performance-drop record stay as they were.
+    expect(after.fold.states).toEqual(before.fold.states);
+    expect(after.fold.drops).toEqual(before.fold.drops);
+    const skipped = after.walk.done.find((d) => d.key === key)!;
+    expect(skipped.session).toBeUndefined();
+    expect(skipped.skip?.trained).toBe(false);
+    expect(after.strip[1]!.state).toBe('skipped');
+    expect(after.alerts.some((a) => a.kind === 'deload')).toBe(false);
+    // Day 3 can be trained the same date, and the cycle carries on as normal.
+    expect(trainOn(input, tue)).not.toBeNull();
+    expect(todayAt(input, addDays(tue, 1)).walk.current.pos.day).toBe(4);
+  });
+
+  it('trained without the app: counts on the date it was due and keeps the streak [Q16]', () => {
+    const a = makeInput();
+    trainOn(a, START); // Day 1 in the app
+    const wed = addDays(START, 2);
+    skipOn(a, wed, true); // Day 2 was due Tuesday, done without the app, marked on Wednesday
+    const ta = todayAt(a, wed);
+    expect(ta.walk.done[1]!.date).toBe(addDays(START, 1));
+    expect(ta.walk.current.pos.day).toBe(3);
+    expect(ta.walk.status).toBe('due');
+    expect(ta.strip[1]!.state).toBe('done');
+    expect(streak(ta).current).toBe(2);
+
+    const b = makeInput();
+    trainOn(b, START);
+    skipOn(b, wed, false); // a plain skip keeps nothing
+    expect(streak(todayAt(b, wed)).current).toBe(0);
+  });
+
+  it('a skip after today\'s session passes the next day too, without making it due today', () => {
+    const input = makeInput();
+    trainOn(input, START);
+    skipOn(input, START); // skips Day 2 from "Done for today"
+    const t = todayAt(input, START);
+    expect(t.walk.current.pos.day).toBe(3);
+    expect(t.walk.status).toBe('doneToday');
+    expect(todayAt(input, addDays(START, 1)).walk.status).toBe('due');
+  });
+
+  it('a skip rolls into the next week, and undo (removing the event) brings the day back', () => {
+    const input = makeInput();
+    let d = runDays(input, START, 6); // Days 1–6
+    skipOn(input, d); // Day 7
+    let t = todayAt(input, d);
+    expect(t.walk.current.pos).toEqual({ cycle: 1, week: 2, day: 1 });
+    expect(t.walk.status).toBe('due');
+    expect(t.alerts.some((a) => a.kind === 'checkIn')).toBe(true);
+    input.events.pop();
+    t = todayAt(input, d);
+    expect(t.walk.current.pos).toEqual({ cycle: 1, week: 1, day: 7 });
+    d = addDays(d, 1);
+    expect(todayAt(input, d).walk.current.pos.day).toBe(7);
+  });
+
+  it('a logged session wins over a skip of the same day', () => {
+    const input = makeInput();
+    const key = skipOn(input, START);
+    input.sessions.push({ id: 'x', key, date: START, startedAt: 1, finishedAt: 2, plan: 3, lines: [] });
+    const t = todayAt(input, START);
+    expect(t.walk.done[0]!.session?.id).toBe('x');
+    expect(t.walk.done[0]!.skip).toBeUndefined();
+    expect(t.walk.current.pos.day).toBe(2);
   });
 
   it('no off days in the current plan: a day you rest just waits for you [Q02]', () => {

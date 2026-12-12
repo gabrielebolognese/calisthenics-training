@@ -117,6 +117,31 @@ export function trainOn(
 ): SessionLog | null {
   const t = computeToday(input, noon(date), options);
   if (t.walk.status !== 'due' || t.walk.current.kind === 'off') return null;
+  return logToday(input, t, date, policy, options, perfectOpts);
+}
+
+/** "Do the next session now" [Q17]: trains the current day even when one was already done today. */
+export function trainAgain(input: EngineInput, date: LocalDate, policy: Policy = allPerfect): SessionLog | null {
+  const t = computeToday(input, noon(date) + 7_200_000);
+  if (t.walk.status === 'cycleComplete' || t.walk.current.kind === 'off') return null;
+  return logToday(input, t, date, policy, {}, {});
+}
+
+/** "Skip this session" on the given date [Q16]. */
+export function skipOn(input: EngineInput, date: LocalDate, trained = false): string {
+  const key = computeToday(input, noon(date)).walk.current.key;
+  input.events.push({ type: 'skipDay', at: noon(date) + input.events.length, key, date, trained });
+  return key;
+}
+
+function logToday(
+  input: EngineInput,
+  t: Today,
+  date: LocalDate,
+  policy: Policy,
+  options: SessionOptions,
+  perfectOpts: PerfectOpts,
+): SessionLog {
   const lines = t.prescription.lines.map((p): LineResult => {
     const r = policy(p, t.walk.current, date);
     if (r === 'perfect') return perfect(p, perfectOpts);

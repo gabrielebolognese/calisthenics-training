@@ -28,11 +28,12 @@ export interface Streak {
 
 /**
  * A day is kept when the plan's day for that date was done: the session, or the rest day.
- * A training day not done on its date breaks the streak [A06].
+ * A training day not done on its date breaks the streak [A06]. A skipped day is not kept; one trained
+ * without the app is kept on the date it was due [Q16].
  */
 export function streak(t: Pick<Today, 'walk' | 'date'>): Streak {
   const w = t.walk;
-  const kept = new Set(w.done.map((d) => d.date!));
+  const kept = new Set(w.done.filter((d) => !d.skip || d.skip.trained).map((d) => d.date!));
   if (w.status === 'due' && w.current.kind === 'off') kept.add(t.date);
 
   const today = kept.has(t.date);

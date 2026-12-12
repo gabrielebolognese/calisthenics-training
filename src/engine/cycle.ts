@@ -1,9 +1,10 @@
-// Which day is today (PLAN_SPEC §3.4). Day numbers, not weekdays; never double up;
-// off days complete when the date they became due ends; a missed training day waits.
+// Which day is today (PLAN_SPEC §3.4). Day numbers, not weekdays; off days complete when the date
+// they became due ends; a missed training day waits. After a session the next day is up tomorrow,
+// but it can be started the same day [Q17], and "Skip this session" passes a day at once [Q16].
 // A logged day follows the plan it was done under; everything else follows the current plan [Q12].
 import { CYCLE_WEEKS, DAYS_PER_WEEK, isTestWeek, type WeekKind } from '../plan/blocks';
 import { CURRENT_PLAN, dayKindFor, PLAN3_FROM, planOf, type PlanVersion } from '../plan/plans';
-import { addDays, maxDate, type LocalDate } from './dates';
+import { addDays, maxDate, minDate, type LocalDate } from './dates';
 import type { EngineEvent, EngineInput, Position, TimelineDay } from './types';
 
 export function posKey(p: Position): string {
@@ -13,7 +14,7 @@ export function posKey(p: Position): string {
 export type CycleStatus =
   /** current can be done today. */
   | 'due'
-  /** A cycle day was already completed today; current is up tomorrow. */
+  /** A cycle day was already completed today; current is up tomorrow, or now if you choose [Q17]. */
   | 'doneToday'
   /** Week 24 is done; waiting for "Start next cycle". */
   | 'cycleComplete'
@@ -36,6 +37,7 @@ export function walk(input: Pick<EngineInput, 'baselines' | 'sessions' | 'events
   const sessions = new Map(input.sessions.filter((s) => s.key !== 'extra').map((s) => [s.key, s]));
   const inserts = input.events.filter((e) => e.type === 'earlyDeload').sort(byAt);
   const jumps = input.events.filter((e) => e.type === 'jump').sort(byAt);
+  const skips = input.events.filter((e) => e.type === 'skipDay').sort(byAt);
   const started = new Set(input.events.flatMap((e) => (e.type === 'newCycle' ? [e.cycle] : [])));
   const used = new Set<EngineEvent>();
 
@@ -101,6 +103,24 @@ export function walk(input: Pick<EngineInput, 'baselines' | 'sessions' | 'events
       return { done, current: day, availableFrom: avail, status: 'cycleComplete' };
     }
 
+    if (s) {
+      done.push({ ...day, date: s.date, session: s });
+      avail = maxDate(avail, addDays(s.date, 1));
+      pos = next(pos);
+      continue;
+    }
+
+    // Skipped [Q16]: passed without a session and without taking up the date, so the next day is
+    // up at once. Trained without the app counts on the date the day was due (for the streak).
+    const skip = skips.find((e) => !used.has(e) && e.key === key);
+    if (skip) {
+      used.add(skip);
+      done.push({ ...day, date: skip.trained ? minDate(avail, skip.date) : skip.date, skip: { trained: skip.trained, at: skip.at } });
+      avail = maxDate(avail, skip.date);
+      pos = next(pos);
+      continue;
+    }
+
     if (day.kind === 'off') {
       if (today > avail) {
         done.push({ ...day, date: avail });
@@ -110,13 +130,6 @@ export function walk(input: Pick<EngineInput, 'baselines' | 'sessions' | 'events
       }
       return statusNow();
     }
-
-    if (s) {
-      done.push({ ...day, date: s.date, session: s });
-      avail = maxDate(avail, addDays(s.date, 1));
-      pos = next(pos);
-      continue;
-    }
     return statusNow();
   }
   throw new Error('Cycle walk did not terminate');
@@ -125,7 +138,8 @@ export function walk(input: Pick<EngineInput, 'baselines' | 'sessions' | 'events
 /** The 7 days of the current week for the dot strip. "next" is the current day when it is up tomorrow. */
 export function weekStrip(w: WalkResult): { day: number; key: string; state: 'done' | 'today' | 'next' | 'upcoming' | 'skipped' }[] {
   const cur = w.current;
-  const doneKeys = new Set(w.done.map((d) => d.key));
+  // A plain skip shows as skipped; trained without the app shows as done [Q16].
+  const doneKeys = new Set(w.done.filter((d) => !d.skip || d.skip.trained).map((d) => d.key));
   const curState = w.status === 'due' ? 'today' : 'next';
   return Array.from({ length: DAYS_PER_WEEK }, (_, i) => {
     const pos = { ...cur.pos, day: i + 1 };

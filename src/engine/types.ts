@@ -114,6 +114,11 @@ export type EngineEvent =
   | { type: 'earlyDeload'; at: number; beforeKey: string }
   /** Manual shift from Settings or the dev panel. */
   | { type: 'jump'; at: number; fromKey: string; to: Position }
+  /**
+   * "Skip this session" on Today [Q16]: the day counts as passed without a session, so the next
+   * day comes up at once. trained: done without the app (keeps the streak). Undo deletes the event.
+   */
+  | { type: 'skipDay'; at: number; key: string; date: LocalDate; trained: boolean }
   | { type: 'restart80'; at: number }
   | { type: 'newCycle'; at: number; cycle: number }
   | { type: 'dismiss'; at: number; what: AlertKind }
@@ -139,6 +144,8 @@ export interface TimelineDay {
   /** Completion date for done days. */
   date?: LocalDate;
   session?: SessionLog;
+  /** Passed with "Skip this session" [Q16]: no session, so no line moves. */
+  skip?: { trained: boolean; at: number };
   /** Which plan's week this day follows: a logged session keeps the plan it was done under [Q12]. */
   plan: PlanVersion;
 }

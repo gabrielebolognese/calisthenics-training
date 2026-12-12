@@ -51,6 +51,8 @@ export const saveSession = (s: SessionLog) => db.sessions.put(s);
 export const deleteSession = (id: string) => db.sessions.delete(id);
 export const saveCheckin = (c: CheckIn) => db.checkins.put(c);
 export const addEvent = (e: EngineEvent) => db.events.add({ event: e });
+/** Undo "Skip this session" [Q16]: the skipped day comes back. */
+export const removeSkip = (at: number) => db.events.filter((r) => r.event.type === 'skipDay' && r.event.at === at).delete();
 export const saveLive = (state: LiveSession) => db.live.put({ id: 'live', state });
 export const clearLive = () => db.live.delete('live');
 export const saveGtg = (date: LocalDate, ticks: boolean[][]) => db.gtg.put({ date, ticks });

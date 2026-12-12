@@ -25,6 +25,7 @@ export function daysBetween(a: LocalDate, b: LocalDate): number {
 }
 
 export const maxDate = (a: LocalDate, b: LocalDate) => (a > b ? a : b);
+export const minDate = (a: LocalDate, b: LocalDate) => (a < b ? a : b);
 
 /** Local midnight at the start of a date, in ms. */
 export function startOfLocalDate(d: LocalDate): number {

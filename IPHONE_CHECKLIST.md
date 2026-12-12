@@ -64,6 +64,12 @@ Start music in Spotify or Apple Music, then START a session.
 
 Optional safety check: after a reinstall, paste the token and tap Find my backup, then ignore the backup and tap Start. Today says "Cloud backup paused", because this phone has fewer sessions than the cloud. Settings → Cloud backup → Restore brings everything back. Nothing in the cloud was replaced.
 
+## Skip a session, and a second session the same day (Q16–Q17)
+
+- [ ] Today → "Skip this session" (under START) → "I trained it without the app": the next session is up at once, the skipped day shows a check in the week strip, and the streak doesn't drop.
+- [ ] "Undo" under the button brings the day back. Skip again with "Skip it, I didn't train": the day shows as skipped, and Logs has no session for it.
+- [ ] Finish a session: "Done for today" shows the next one. "Do the next session now" opens it with START; finish it and Today moves on again.
+
 ## Updates
 
 - [ ] After I push a change: open the app, wait a few seconds, close and reopen it. The new version loads. It never reloads in the middle of a session.
