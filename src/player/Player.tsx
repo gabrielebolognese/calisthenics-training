@@ -5,6 +5,7 @@ import { describeTarget } from '../engine/describe';
 import { attemptSide, stepLabel, type Step } from '../engine/steps';
 import type { SessionLog } from '../engine/types';
 import { EFFORT_RULES, STANDARDS } from '../plan/exercises';
+import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 import { Stepper } from '../ui/Stepper';
 import { beep, unlockAudio } from './audio';
@@ -13,6 +14,8 @@ import {
   currentLine,
   elapsedMs,
   emomRound,
+  hasData,
+  previousExercise,
   reduce,
   remainingMs,
   tick,
@@ -64,8 +67,10 @@ export function Player({
   const [s, setS] = useState(initial);
   const [menu, setMenu] = useState(false);
   const [how, setHow] = useState(false);
-  const [gate, setGate] = useState(needsGesture);
-  const now = useNow(!s.finished);
+  // A paused session reopens on its Paused screen: RESUME is the tap that brings sound back [R02].
+  const [gate, setGate] = useState(needsGesture && initial.pausedAt === undefined);
+  const paused = s.pausedAt !== undefined;
+  const now = useNow(!s.finished && !paused);
   const awake = useAwake();
   const prev = useRef<LiveSession | null>(needsGesture ? initial : null);
   const countdown = useRef({ key: '', ms: null as number | null, round: 0 });
@@ -74,6 +79,17 @@ export function Player({
   const dispatch = (a: Action) => setS((cur) => reduce(cur, a, Date.now()));
   const live = useRef(s);
   live.current = s;
+  // The screen may lock while paused; Resume is a tap, so it can turn sound and the lock back on.
+  const pause = () => {
+    dispatch({ type: 'pause' });
+    screenAwake.stop();
+    setMenu(false);
+  };
+  const resume = () => {
+    startGesture(settings);
+    dispatch({ type: 'resume' });
+    setMenu(false);
+  };
 
   // Keyboard: Space or Enter does the main action of every step; see keyAction [P12].
   useEffect(() => {
@@ -96,6 +112,13 @@ export function Player({
         return;
       }
       if (menu) return;
+      if (live.current.pausedAt !== undefined) {
+        if (main) {
+          e.preventDefault();
+          resume();
+        }
+        return;
+      }
       if ((e.key === '?' || e.key === 'h') && live.current.phase.k !== 'ask') {
         setHow((x) => !x);
         return;
@@ -127,13 +150,16 @@ export function Player({
     }
   }, [s]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // While paused every display reads the moment of the pause, so the clocks stand still [R02].
+  const at = s.pausedAt ?? now;
+
   // Countdown beeps, "10 seconds", EMOM rounds.
   useEffect(() => {
     const key = `${s.index}:${s.phase.k}`;
-    const cur = { ms: remainingMs(s, now), round: emomRound(s, now) };
+    const cur = { ms: remainingMs(s, at), round: emomRound(s, at) };
     if (countdown.current.key === key) play(countdownCue(s, countdown.current, cur));
     countdown.current = { key, ...cur };
-  }, [now, s]);
+  }, [at, s]);
 
   // Release the screen lock when leaving the player.
   useEffect(() => () => screenAwake.stop(), []);
@@ -142,20 +168,20 @@ export function Player({
   const p = s.phase;
   if (!st || s.finished) return <div className="player" />;
 
-  const left = remainingMs(s, now);
+  const left = remainingMs(s, at);
   const work = st.kind !== 'rest' && st.kind !== 'warmup' ? st : null;
   const li = currentLine(s);
   const lineName = li !== undefined ? s.prescription.lines[li]?.name : undefined;
 
   const title = st.kind === 'warmup' ? 'Warm-up' : st.kind === 'rest' ? (st.reason === 'switch' ? 'Switch' : 'Rest') : st.name;
-  const sub = subtitle(st, p, s, now);
+  const sub = subtitle(st, p, s, at);
   const progress = (s.index / s.steps.length) * 100;
 
   return (
     <div className={`player phase-${phaseClass(p.k)} ${pc ? 'player-pc' : ''}`}>
       {pc && <Outline s={s} />}
       <div className="player-stage">
-      {(p.k === 'hold' || p.k === 'stopwatch') && (
+      {!paused && (p.k === 'hold' || p.k === 'stopwatch') && (
         <button className="tap-anywhere" aria-label="Stop" onPointerDown={() => dispatch({ type: 'stop' })} />
       )}
 
@@ -168,6 +194,11 @@ export function Player({
           <span className={`awake ${awake === 'native' || awake === 'video' ? 'on' : awake === 'failed' ? 'fail' : ''}`}>
             <i /> {awake === 'native' || awake === 'video' ? 'Screen on' : awake === 'failed' ? 'May lock' : 'Screen'}
           </span>
+          {!paused && (
+            <button className="icon-btn" aria-label="Pause" onClick={pause}>
+              <Icon name="pause" size={22} strokeWidth={3} />
+            </button>
+          )}
           <button className="icon-btn" aria-label="Menu" onClick={() => setMenu(true)}>
             ⋯
           </button>
@@ -178,8 +209,12 @@ export function Player({
       </div>
       {awake === 'failed' && <div className="warnline">Screen may lock. Set Auto-Lock to Never while training.</div>}
 
+      {paused ? (
+        <Paused s={s} title={title} left={left} onResume={resume} dispatch={dispatch} />
+      ) : (
+      <>
       <div className="player-main">
-        <Main s={s} st={st} now={now} left={left} dispatch={dispatch} />
+        <Main s={s} st={st} now={at} left={left} dispatch={dispatch} />
         {work && p.k !== 'ask' && (
           <>
             <div className="cue">{work.cue}</div>
@@ -203,21 +238,33 @@ export function Player({
         <Bottom s={s} st={st} dispatch={dispatch} pc={pc} />
         {pc && <div className="keys-help">{keysHelp(s)}</div>}
       </div>
+      </>
+      )}
       </div>
 
       {menu && (
         <Sheet title="Session" onClose={() => setMenu(false)}>
-          {st.kind === 'warmup' && (
+          {paused ? (
+            <button className="btn btn-primary" onClick={resume}>
+              Resume
+            </button>
+          ) : (
+            <button className="btn" onClick={pause}>
+              Pause
+            </button>
+          )}
+          {!paused && st.kind === 'warmup' && (
             <button className="btn" onClick={() => (dispatch({ type: 'skipWarmup' }), setMenu(false))}>
               Skip warm-up
             </button>
           )}
-          {lineName && (p.k === 'total' || p.k === 'totalRest' || p.k === 'attempt' || p.k === 'attemptRest' || p.k === 'practice') && (
+          {!paused && lineName && (p.k === 'total' || p.k === 'totalRest' || p.k === 'attempt' || p.k === 'attemptRest' || p.k === 'practice') && (
             <button className="btn" onClick={() => (dispatch({ type: 'endLine' }), setMenu(false))}>
               Finish this exercise
             </button>
           )}
-          {lineName && (
+          <RedoButtons s={s} dispatch={dispatch} onDone={() => setMenu(false)} />
+          {!paused && lineName && (
             <button className="btn" onClick={() => (dispatch({ type: 'pain' }), setMenu(false))}>
               Stop {lineName} (pain)
             </button>
@@ -248,6 +295,75 @@ export function Player({
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** The paused screen [R02]: everything stands still until Resume. */
+function Paused({
+  s,
+  title,
+  left,
+  onResume,
+  dispatch,
+}: {
+  s: LiveSession;
+  title: string;
+  left: number | null;
+  onResume: () => void;
+  dispatch: (a: Action) => void;
+}) {
+  const elapsed = s.phase.k === 'stopwatch' ? Math.floor(elapsedMs(s, s.pausedAt!) / 1000) : null;
+  return (
+    <>
+      <div className="player-main">
+        <div className="kicker">Paused</div>
+        <div className="big">{title}</div>
+        {left !== null && <div className="huge">{clock(left)}</div>}
+        {elapsed !== null && <div className="huge">{elapsed}</div>}
+        <div className="next">Every timer is stopped. You can close the app: the session waits here.</div>
+      </div>
+      <div className="player-bottom stack" style={{ position: 'relative', zIndex: 2 }}>
+        <button className="btn btn-primary btn-block btn-big" onClick={onResume}>
+          RESUME
+        </button>
+        <RedoButtons s={s} dispatch={dispatch} onDone={() => undefined} />
+        <button className="btn btn-danger btn-block" onClick={() => dispatch({ type: 'finishEarly' })}>
+          Finish early and save
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** "Back to the previous exercise" and "Start the session over", each with a second tap to confirm [R01] [R03]. */
+function RedoButtons({ s, dispatch, onDone }: { s: LiveSession; dispatch: (a: Action) => void; onDone: () => void }) {
+  const [ask, setAsk] = useState<'back' | 'restart' | null>(null);
+  const prev = previousExercise(s);
+  const logged = s.results.some(hasData);
+  const go = (a: Action) => {
+    dispatch(a);
+    setAsk(null);
+    onDone();
+  };
+  return (
+    <>
+      {prev && (
+        <button className="btn btn-block" onClick={() => (ask === 'back' ? go({ type: 'prevLine' }) : setAsk('back'))}>
+          {ask === 'back' ? `Tap again: back to ${prev.name}` : `Back to ${prev.name}`}
+        </button>
+      )}
+      <button className="btn btn-block" onClick={() => (ask === 'restart' ? go({ type: 'restart' }) : setAsk('restart'))}>
+        {ask === 'restart' ? 'Tap again: start over from the warm-up' : 'Start the session over'}
+      </button>
+      {ask && (
+        <div className="small muted">
+          {ask === 'back' ? `${prev?.name === 'the warm-up' ? 'The warm-up' : 'That exercise'} starts again from the beginning. ` : 'The session starts again from the warm-up. '}
+          {logged
+            ? 'Sets you already logged stay saved until you log that exercise again: then the new sets replace them. Stop before that and the old ones are kept.'
+            : 'Nothing is logged yet, so nothing changes in your log.'}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -669,7 +785,7 @@ function keysHelp(s: LiveSession): string {
     case 'ask':
       return 'Number keys answer';
     default:
-      return 'Space: next · H: how to do it · Esc: menu';
+      return 'Space: next · H: how to do it · Esc: menu (pause, back, start over)';
   }
 }
 
@@ -683,7 +799,8 @@ function Outline({ s }: { s: LiveSession }) {
       <ol>
         {s.prescription.lines.map((l, i) => {
           const r = s.results[i];
-          const state = i === cur ? 'now' : r && r.status !== 'skipped' ? 'done' : cur !== undefined && i < cur ? 'missed' : 'next';
+          // A line being redone shows as not done yet, even though its old sets are still kept [R01].
+          const state = i === cur ? 'now' : r && hasData(r) && !s.redo?.includes(i) ? 'done' : cur !== undefined && i < cur ? 'missed' : 'next';
           return (
             <li key={l.line} className={`outline-${state}`}>
               <span className="outline-n num">{state === 'done' ? '✓' : i + 1}</span>

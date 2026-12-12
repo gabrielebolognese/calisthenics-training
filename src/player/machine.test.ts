@@ -4,7 +4,8 @@ import { describeTarget } from '../engine/describe';
 import { computeToday } from '../engine/index';
 import type { EngineInput } from '../engine/types';
 import { makeInput, noon, START, trainOn } from '../engine/__tests__/helpers';
-import { reduce, remainingMs, startSession, tick, toSessionLog, type Action, type LiveSession } from './machine';
+import { sessionMs } from '../engine/stats';
+import { currentLine, reduce, remainingMs, startSession, tick, toSessionLog, type Action, type LiveSession } from './machine';
 
 function start(input: EngineInput, date = START, speed = 1): LiveSession {
   const t = computeToday(input, noon(date));
@@ -28,11 +29,16 @@ function runTo(s0: LiveSession, now: number): LiveSession {
 }
 
 /** Plays the session as planned: timers run out, one tap per rep set, answers when asked. Counts taps. */
-function play(s0: LiveSession, now0: number, react: (s: LiveSession) => Action | null = () => null) {
+function play(
+  s0: LiveSession,
+  now0: number,
+  react: (s: LiveSession) => Action | null = () => null,
+  until: (s: LiveSession) => boolean = () => false,
+) {
   let s = s0;
   let now = now0;
   let taps = 0;
-  for (let guard = 0; guard < 5000 && !s.finished; guard++) {
+  for (let guard = 0; guard < 5000 && !s.finished && !until(s); guard++) {
     const custom = react(s);
     if (custom) {
       s = reduce(s, custom, now);
@@ -319,5 +325,97 @@ describe('player: the balance day [Q04]', () => {
     const { live } = balance();
     const old = { ...live, prescription: { ...live.prescription, plan: undefined as never } };
     expect(toSessionLog(old, noon(START)).plan).toBeUndefined();
+  });
+});
+
+const firstOf = (s: LiveSession, li: number) => s.steps.findIndex((x) => x.kind !== 'rest' && x.kind !== 'warmup' && x.lineIndex === li);
+
+describe('player: full control of the session [R01–R03]', () => {
+  it('pause stops every timer; resume carries on with the time that was left; paused time is not training time', () => {
+    let s = reduce(start(makeInput()), { type: 'skipWarmup' }, noon(START));
+    s = runTo(s, noon(START) + 40_000); // first hold done, resting until +130 s
+    const t1 = noon(START) + 60_000;
+    expect(remainingMs(s, t1)).toBe(70_000);
+    s = reduce(s, { type: 'pause' }, t1);
+    const t2 = t1 + 30 * 60_000;
+    expect(tick(s, t2)).toBe(s);
+    expect(reduce(s, { type: 'skip' }, t2)).toBe(s); // ignored while paused
+    // Closing the app while paused: it reopens paused, with the same time left.
+    const saved = JSON.parse(JSON.stringify(s)) as LiveSession;
+    expect(tick(saved, t2).pausedAt).toBe(t1);
+    s = reduce(saved, { type: 'resume' }, t2);
+    expect(s.pausedAt).toBeUndefined();
+    expect(s.phase.k).toBe('rest');
+    expect(remainingMs(s, t2)).toBe(70_000);
+    const log = toSessionLog(reduce(s, { type: 'finishEarly' }, t2 + 10_000), t2 + 10_000);
+    expect(log.pausedMs).toBe(30 * 60_000);
+    expect(sessionMs(log)).toBe(70_000);
+  });
+
+  it('a hold paused halfway keeps its seconds and logs the full hold', () => {
+    let s = reduce(start(makeInput()), { type: 'skipWarmup' }, noon(START));
+    s = tick(s, noon(START) + 5000); // holding 35 s, until +40 s
+    s = reduce(s, { type: 'pause' }, noon(START) + 20_000);
+    s = reduce(s, { type: 'resume' }, noon(START) + 80_000);
+    expect(remainingMs(s, noon(START) + 80_000)).toBe(20_000);
+    s = tick(s, noon(START) + 100_000);
+    expect(s.results[0]!.sets).toEqual([{ set: 0, side: undefined, seconds: 35, clean: true }]);
+  });
+
+  it('back one exercise: it runs again from set 1; its new sets replace the old ones, and stopping first keeps them', () => {
+    const live = start(makeInput());
+    expect(live.prescription.lines.length).toBeGreaterThan(2);
+    const full = play(live, noon(START)).s;
+    let { s, now } = play(live, noon(START), undefined, (x) => x.index === firstOf(x, 2));
+    expect(s.results[1]).toEqual(full.results[1]);
+    s = reduce(s, { type: 'prevLine' }, now);
+    expect(currentLine(s)).toBe(1);
+    expect(s.index).toBe(firstOf(s, 1));
+    expect(s.redo).toEqual([1]);
+    expect(s.results[1]).toEqual(full.results[1]); // kept until a new set is logged
+    const stopped = toSessionLog(reduce(s, { type: 'finishEarly' }, now), now);
+    expect(stopped.lines[1]).toEqual(full.results[1]);
+    ({ s, now } = play(s, now));
+    expect(s.results).toEqual(full.results); // each set once, not twice
+    expect(s.redo).toEqual([]);
+  });
+
+  it('back from the first exercise goes to the warm-up; the first exercise is then redone, not doubled', () => {
+    const live = start(makeInput());
+    const full = play(live, noon(START)).s;
+    let s = reduce(live, { type: 'skipWarmup' }, noon(START));
+    s = runTo(s, noon(START) + 40_000); // one hold of exercise 1 logged
+    expect(s.results[0]!.sets.length).toBe(1);
+    s = reduce(s, { type: 'prevLine' }, noon(START) + 41_000);
+    expect(s.index).toBe(0);
+    expect(s.phase.k).toBe('warmup');
+    expect(s.redo).toEqual([0]);
+    s = play(s, noon(START) + 41_000).s;
+    expect(s.results).toEqual(full.results);
+  });
+
+  it('start over: back to the warm-up; every exercise is replaced as it is done again, and stopping first keeps the old sets', () => {
+    const input = makeInput();
+    const live = start(input);
+    const full = play(live, noon(START)).s;
+    let { s, now } = play(live, noon(START), undefined, (x) => x.index === firstOf(x, 2));
+    const before = s.results;
+    s = reduce(s, { type: 'pause' }, now);
+    s = reduce(s, { type: 'restart' }, now + 5000); // works while paused, and resumes
+    now += 5000;
+    expect(s.pausedAt).toBeUndefined();
+    expect(s.pausedMs).toBe(5000);
+    expect(s.index).toBe(0);
+    expect(s.phase.k).toBe('warmup');
+    expect(s.startedAt).toBe(live.startedAt);
+    expect(s.results).toEqual(before);
+    expect(s.redo).toEqual([0, 1]);
+    expect(toSessionLog(reduce(s, { type: 'finishEarly' }, now), now).lines).toEqual(before);
+
+    ({ s, now } = play(s, now));
+    expect(s.results).toEqual(full.results);
+    input.sessions.push(toSessionLog(s, now));
+    const summaries = computeToday(input, noon(addDays(START, 7))).fold.summaries.live1!;
+    expect(summaries.filter((x) => x.status === 'repeat')).toEqual([]);
   });
 });

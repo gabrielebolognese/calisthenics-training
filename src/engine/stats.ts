@@ -13,7 +13,7 @@ import type { EngineInput, LineResult, SessionLog } from './types';
 export const MAX_SESSION_MS = 3 * 3_600_000;
 
 export function sessionMs(s: SessionLog): number {
-  return Math.min(MAX_SESSION_MS, Math.max(0, s.finishedAt - s.startedAt));
+  return Math.min(MAX_SESSION_MS, Math.max(0, s.finishedAt - s.startedAt - (s.pausedMs ?? 0)));
 }
 
 // ---------- Streak ----------

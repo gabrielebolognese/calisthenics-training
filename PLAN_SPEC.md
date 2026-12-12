@@ -15,7 +15,7 @@ The PDF was the source of truth for training content until 2026-11-24, when you 
 
 ## 0. Current plan: one-arm handstand and planche (since 2026-12-05) [Q01–Q15]
 
-Skipping a session and training more than one session a day: §3.4, Q16–Q17.
+Skipping a session and training more than one session a day: §3.4, Q16–Q17. Pausing, going back one exercise and starting a session over: DECISIONS R01–R03.
 
 You changed the plan again: four push days with their own focus (strength, balance, planche, conditioning) alternating with three abs days. This section is the plan the app runs. The push-only plan it replaced is kept in Appendix A: sessions logged before 2026-12-05 replay through it [Q12]. The sections after this one are the original PDF extraction: their rules still apply to every line that is still here (handstand, planche, 90°, archer, HSPU, dips, pseudo planche, L-sit, deloads, tests, recovery), and where they conflict with this section, this section wins. Sections marked **(v1)** are replaced.
 

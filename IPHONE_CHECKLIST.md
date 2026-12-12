@@ -70,6 +70,13 @@ Optional safety check: after a reinstall, paste the token and tap Find my backup
 - [ ] "Undo" under the button brings the day back. Skip again with "Skip it, I didn't train": the day shows as skipped, and Logs has no session for it.
 - [ ] Finish a session: "Done for today" shows the next one. "Do the next session now" opens it with START; finish it and Today moves on again.
 
+## Pause, back one exercise, start over (R01–R03)
+
+- [ ] During a rest, tap ❚❚ (top right): the clock stops. Wait a minute, tap RESUME: the rest goes on from the same time.
+- [ ] Pause again, close the app from the app switcher, reopen it: it opens on the Paused screen with the same time left.
+- [ ] Log a set or two, then ⋯ → "Back to <previous exercise>" → tap again: that exercise starts from set 1. Finish it: in Logs the session shows its sets once, not twice.
+- [ ] ⋯ → "Start the session over" → tap again: back to the warm-up. Then "Finish early and save" right away: Logs still has the sets you had logged.
+
 ## Updates
 
 - [ ] After I push a change: open the app, wait a few seconds, close and reopen it. The new version loads. It never reloads in the middle of a session.

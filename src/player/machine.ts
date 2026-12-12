@@ -51,6 +51,15 @@ export interface LiveSession {
   options: SessionOptions;
   finished: boolean;
   finishedEarly: boolean;
+  /** Set while paused [R02]: every timer stands still until Resume. */
+  pausedAt?: number;
+  /** Time spent paused, left out of the session's duration [R02]. */
+  pausedMs?: number;
+  /**
+   * Lines being done again after "Start over" or "Back" [R01] [R03]. Their old result stays until
+   * the first new set (or answer) on that line replaces it, so stopping first loses nothing.
+   */
+  redo?: number[];
 }
 
 export type Action =
@@ -73,7 +82,13 @@ export type Action =
   | { type: 'attempt'; ok: boolean }
   | { type: 'endLine' }
   | { type: 'pain' }
-  | { type: 'finishEarly' };
+  | { type: 'finishEarly' }
+  | { type: 'pause' }
+  | { type: 'resume' }
+  /** Back to the start of the previous exercise (or the warm-up from the first one) [R03]. */
+  | { type: 'prevLine' }
+  /** The whole session again from the warm-up [R01]. */
+  | { type: 'restart' };
 
 const isWork = (s: Step): s is WorkStep => s.kind !== 'rest' && s.kind !== 'warmup';
 const ms = (s: LiveSession, seconds: number) => (seconds * 1000) / s.speed;
@@ -142,10 +157,48 @@ function enter(s: LiveSession, i: number, t0: number): LiveSession {
   }
 }
 
+const fresh = (r: LineResult): LineResult => ({ line: r.line, status: 'skipped', sets: [], ...(r.variant ? { variant: r.variant } : {}) });
+
+export const hasData = (r: LineResult) => r.status !== 'skipped' || r.sets.length > 0 || (r.attempts?.length ?? 0) > 0;
+
+/** Every change to a line's result goes through here: a line being redone starts from empty [R01]. */
 function withLine(s: LiveSession, li: number, f: (r: LineResult) => LineResult): LiveSession {
   const results = [...s.results];
-  results[li] = f(results[li]!);
-  return { ...s, results };
+  const redoing = s.redo?.includes(li) ?? false;
+  results[li] = f(redoing ? fresh(results[li]!) : results[li]!);
+  return { ...s, results, redo: redoing ? s.redo!.filter((x) => x !== li) : s.redo };
+}
+
+/** Lines from `from` on that already have something logged: they are redone [R01] [R03]. */
+function markRedo(s: LiveSession, from: number): number[] {
+  const marked = s.results.flatMap((r, i) => (i >= from && hasData(r) ? [i] : []));
+  return [...new Set([...(s.redo ?? []), ...marked])].sort((a, b) => a - b);
+}
+
+/** Where "Back" goes: the previous exercise, or the warm-up from the first exercise [R03]. */
+export function previousExercise(s: LiveSession): { line: number | null; name: string; index: number } | null {
+  if (s.finished) return null;
+  const li = currentLine(s);
+  if (li === undefined) return null;
+  if (li > 0) {
+    const index = s.steps.findIndex((x) => isWork(x) && x.lineIndex === li - 1);
+    return { line: li - 1, name: s.prescription.lines[li - 1]!.name, index };
+  }
+  if (s.steps[0]?.kind === 'warmup' && s.index > 0) return { line: null, name: 'the warm-up', index: 0 };
+  return null;
+}
+
+/** Resume: every running timer moves on by the time spent paused [R02]. */
+function unpause(s: LiveSession, now: number): LiveSession {
+  if (s.pausedAt === undefined) return s;
+  const d = Math.max(0, now - s.pausedAt);
+  const p = s.phase;
+  const phase = {
+    ...p,
+    ...('endsAt' in p ? { endsAt: p.endsAt + d } : {}),
+    ...('startedAt' in p ? { startedAt: p.startedAt + d } : {}),
+  } as Phase;
+  return { ...s, phase, pausedAt: undefined, pausedMs: (s.pausedMs ?? 0) + d };
 }
 
 /** Logs a set. A line with any set is "in progress" (stoppedEarly) until it completes. */
@@ -202,6 +255,7 @@ function emomResults(st: Extract<WorkStep, { kind: 'emom' }>, upTo: number, miss
 
 /** Advances timers that have run out. Loops so a resume after a long absence catches up. */
 export function tick(s0: LiveSession, now: number): LiveSession {
+  if (s0.pausedAt !== undefined) return s0;
   let s = s0;
   for (let guard = 0; guard < 1000 && !s.finished; guard++) {
     const next = tickOnce(s, now);
@@ -268,15 +322,32 @@ export function emomRound(s: LiveSession, now: number): number {
   return Math.min(st.rounds - 1, Math.floor((now - s.phase.startedAt) / ms(s, st.intervalSec)));
 }
 
+/** While paused only Resume, Back, Start over and Finish early do anything (each resumes first) [R02]. */
+const WHILE_PAUSED: Action['type'][] = ['resume', 'prevLine', 'restart', 'finishEarly'];
+
 export function reduce(s0: LiveSession, a: Action, now: number): LiveSession {
-  const s = tick(s0, now);
+  if (s0.pausedAt !== undefined && !WHILE_PAUSED.includes(a.type)) return s0;
+  const s = tick(unpause(s0, now), now);
   if (s.finished) return s;
   const p = s.phase;
   const st = s.steps[s.index]!;
 
   switch (a.type) {
     case 'tick':
+    case 'resume':
       return s;
+
+    case 'pause':
+      return { ...s, pausedAt: now };
+
+    case 'prevLine': {
+      const target = previousExercise(s);
+      if (!target) return s;
+      return enter({ ...s, redo: markRedo(s, target.line ?? 0) }, target.index, now);
+    }
+
+    case 'restart':
+      return enter({ ...s, redo: markRedo(s, 0) }, 0, now);
 
     case 'finishEarly':
       return { ...s, finished: true, finishedEarly: true, phase: { k: 'done' } };
@@ -405,6 +476,7 @@ export function toSessionLog(s: LiveSession, now: number): SessionLog {
     startedAt: s.startedAt,
     finishedAt: now,
     finishedEarly: s.finishedEarly || undefined,
+    pausedMs: s.pausedMs ? Math.round(s.pausedMs) : undefined,
     title: s.prescription.title,
     // A session started before the update has no plan in its prescription: it was the push-only plan.
     plan: s.prescription.plan,

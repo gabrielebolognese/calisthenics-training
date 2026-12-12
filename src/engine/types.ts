@@ -86,6 +86,8 @@ export interface SessionLog {
   startedAt: number;
   finishedAt: number;
   finishedEarly?: boolean;
+  /** Time the session spent paused, not counted as time trained [R02]. */
+  pausedMs?: number;
   /** The session's title when it was done ("Push strength (dynamic)"). Missing in sessions before 2026-11-24. */
   title?: string;
   /** The plan the session was done under: 3 since 2026-12-05. Missing before (push-only plan or plan v1) [Q12]. */
