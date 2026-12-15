@@ -142,7 +142,13 @@ export function prescribeDay(
 
   const notes: string[] = [];
   if (day.kind.startsWith('test')) notes.push(...TEST_NOTES);
-  if (deload) notes.push('Deload: same exercises, half the sets, RIR 4, no max attempts. Handstand practice and L-sits as normal.');
+  if (deload) {
+    notes.push(
+      day.plan >= 4
+        ? 'Deload: same exercises, half the sets, RIR 4, no max attempts.'
+        : 'Deload: same exercises, half the sets, RIR 4, no max attempts. Handstand practice and L-sits as normal.',
+    );
+  }
   const template = day.kind === 'off' ? null : plan.days[day.pos.day];
   if (template?.level === 'abs' && lines.length) notes.push('Last set of every exercise to failure (dragon flags: one rep short). You should feel this tomorrow.');
   if (pain && lines.some((l) => l.note?.includes('pain rule'))) notes.push('Planche pain rule active: planche volume cut by 50%.');

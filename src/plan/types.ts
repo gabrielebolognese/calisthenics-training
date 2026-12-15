@@ -10,6 +10,7 @@ export type StandardKey =
   | 'muscleUp'
   | 'planche'
   | 'oahs'
+  | 'hands'
   | 'tempo';
 
 export type ExerciseId =
@@ -45,6 +46,8 @@ export type ExerciseId =
   | 'russianTwist'
   | 'weightedVup'
   | 'hollowHold'
+  | 'knucklePushup'
+  | 'fingerPushup'
   // Plan v1 only (pull days, flag, old abs). Kept so old logs still show names and totals.
   | 'highPull'
   | 'weightedMu'
@@ -133,6 +136,9 @@ export type LineId =
   // Push-only plan only (Push C light planche, Day 3 extra practice)
   | 'plancheLight'
   | 'practiceShort'
+  // Hand training, every day outside the week [H02]
+  | 'knucklePushup'
+  | 'fingerPushup'
   // Tests
   | 'testHandstand'
   | 'test90'

@@ -1,4 +1,6 @@
 import { formatDuration, formatInt, formatSeconds, type AppCtx } from '../app/context';
+import { HANDS_KEY } from '../engine/hands';
+import { lineLabel } from '../plan/legacy';
 import { sessionStats } from '../engine/stats';
 import { Icon } from '../ui/Icon';
 import { Tile } from '../ui/Tile';
@@ -48,7 +50,33 @@ export function Summary({ ctx, id, onClose }: { ctx: AppCtx; id: string; onClose
         </div>
       )}
 
-      {summaries ? (
+      {session?.key === HANDS_KEY ? (
+        <ul className="card rows" style={{ marginTop: 16 }}>
+          {ctx.today.hands.prescription.lines.map((p) => {
+            const r = session.lines.find((l) => l.line === p.line);
+            return (
+              <li key={p.line}>
+                <div className="row-btn static">
+                  <span className="row-main">
+                    <span className="row-name">
+                      {lineLabel(p.line)}
+                      {r?.knees ? ', on knees' : ''}: {r?.sets.length ? r.sets.map((x) => x.reps ?? 0).join(', ') : 'not done'}
+                    </span>
+                    <span className="small muted">
+                      Next: {p.name}, {p.amrapSets} sets to max. {p.note}.
+                    </span>
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+          <li>
+            <p className="small muted" style={{ margin: '8px 0' }}>
+              Hand training is on top of the plan: today's session is still there.
+            </p>
+          </li>
+        </ul>
+      ) : summaries ? (
         <ul className="card rows" style={{ marginTop: 16 }}>
           {summaries.map((x) => (
             <li key={x.line}>

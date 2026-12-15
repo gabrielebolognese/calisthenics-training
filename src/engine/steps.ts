@@ -65,7 +65,16 @@ export type WorkStep =
       askEffort: boolean;
     })
   | (StepBase & { kind: 'maxHold'; side?: Side; sideLabel?: string; askEndedBy: boolean; set: number; sets: number })
-  | (StepBase & { kind: 'amrap'; side?: Side; sideLabel?: string; notCleanLabel?: string })
+  | (StepBase & {
+      kind: 'amrap';
+      side?: Side;
+      sideLabel?: string;
+      notCleanLabel?: string;
+      /** Hand training: set number and count, and last time's reps to prefill the stepper [H02]. */
+      set?: number;
+      sets?: number;
+      start?: number;
+    })
   | (StepBase & { kind: 'practice'; minutes: number })
   | (StepBase & {
       kind: 'attempts';
@@ -79,7 +88,25 @@ export type WorkStep =
 export type Step =
   | { kind: 'warmup'; items: WarmupItem[] }
   | WorkStep
-  | { kind: 'rest'; seconds: number; reason: 'set' | 'switch' | 'exercise'; next: string };
+  | {
+      kind: 'rest';
+      /** The planned rest; with afterReps, only a fallback and the estimate. */
+      seconds: number;
+      reason: 'set' | 'switch' | 'exercise';
+      next: string;
+      /** Hand training: the rest is worked out from the reps of the set just done [H03]. */
+      afterReps?: RestRule;
+    };
+
+/** Rest = base + perRep x reps just done, kept between min and max seconds. */
+export interface RestRule {
+  base: number;
+  perRep: number;
+  min: number;
+  max: number;
+}
+
+export const restFor = (r: RestRule, reps: number): number => Math.min(r.max, Math.max(r.min, r.base + r.perRep * reps));
 
 const sideLabel = (p: LinePrescription, side: Side) => {
   const ex = EXERCISES[p.exercise];
@@ -217,7 +244,7 @@ export function stepLabel(s: Step): string {
     case 'maxHold':
       return `${s.name} · max hold${s.sideLabel ? ` · ${s.sideLabel.toLowerCase()}` : ''}${s.sets > 1 ? ` · try ${s.set + 1} of ${s.sets}` : ''}`;
     case 'amrap':
-      return `${s.name} · max reps`;
+      return `${s.name} · ${s.sets && s.sets > 1 ? `set ${s.set! + 1} of ${s.sets} · ` : ''}max reps`;
     case 'practice':
       return `${s.name} · ${s.minutes} min`;
     case 'attempts':

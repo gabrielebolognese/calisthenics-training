@@ -114,6 +114,8 @@ const LINE_EXERCISE: Record<LineId, ExerciseId> = {
   testPlancheOneLegL: 'plancheOneLeg',
   testPlancheOneLegR: 'plancheOneLeg',
   testPlancheAdvTuck: 'plancheAdvTuck',
+  knucklePushup: 'knucklePushup',
+  fingerPushup: 'fingerPushup',
 };
 
 /** A readable name for any stored line, current or plan v1. */

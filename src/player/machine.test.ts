@@ -315,7 +315,7 @@ describe('player: the balance day [Q04]', () => {
 
     // Logged with the plan it was done under; every rated line counts as a success.
     const log = toSessionLog(s, now);
-    expect(log.plan).toBe(3);
+    expect(log.plan).toBe(4);
     input.sessions.push(log);
     const t = computeToday(input, noon(addDays(START, 1)));
     expect(t.fold.outcomes.live1!.filter((o) => o.prescription.progresses && !o.success)).toEqual([]);

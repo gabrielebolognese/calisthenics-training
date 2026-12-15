@@ -1,6 +1,6 @@
 // What to beep and say, decided from state changes and countdowns (brief §7: audio and voice).
 import type { BeepKind } from './audio';
-import type { LiveSession } from './machine';
+import { restSeconds, type LiveSession } from './machine';
 import { spokenDuration } from './voice';
 
 export interface Cue {
@@ -31,7 +31,7 @@ function enterCue(s: LiveSession): Cue | null {
       return st.kind === 'warmup' ? { beep: 'go', say: st.items[p.item]?.name } : null;
     case 'rest':
       if (st.kind !== 'rest') return null;
-      return { say: st.reason === 'switch' ? 'Switch.' : `Rest ${spokenDuration(st.seconds)}.` };
+      return { say: st.reason === 'switch' ? 'Switch.' : `Rest ${spokenDuration(restSeconds(s, s.index))}.` };
     case 'ready':
       if (st.kind === 'hold') {
         const side = st.sideLabel ? `, ${st.sideLabel.toLowerCase()}` : '';
@@ -64,7 +64,8 @@ function enterCue(s: LiveSession): Cue | null {
     case 'totalRest':
       return st.kind === 'totalReps' ? { say: `Rest ${spokenDuration(st.restBetween)}.` } : null;
     case 'count':
-      return st.kind === 'amrap' ? { say: `${st.name}. Max reps.` } : null;
+      if (st.kind !== 'amrap') return null;
+      return { say: `${st.sets && st.sets > 1 ? `Set ${st.set! + 1} of ${st.sets}. ` : ''}${st.name}. Max reps.` };
     case 'practice':
       return st.kind === 'practice' ? { say: `${st.name}. ${st.minutes} minutes.` } : null;
     case 'attempt':

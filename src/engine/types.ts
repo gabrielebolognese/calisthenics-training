@@ -76,6 +76,8 @@ export interface LineResult {
   attempts?: boolean[];
   /** Day 6 light planche variant actually done. */
   variant?: 'oneLeg' | 'advTuck';
+  /** Hand training: done on the knees (false: full push-ups) [H02]. */
+  knees?: boolean;
 }
 
 export interface SessionLog {
@@ -185,6 +187,10 @@ export interface Target {
   rateable?: boolean;
   note?: string;
   stage?: number;
+  /** Hand training: sets to max, each one asked after it [H02]. */
+  amrapSets?: number;
+  /** Hand training: on the knees [H02]. */
+  knees?: boolean;
 }
 
 export interface LinePrescription extends Target {

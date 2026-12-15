@@ -2,7 +2,7 @@
 // (2026-11-24 to 2026-12-04), replayed after the switch to the one-arm handstand and planche plan [Q12].
 import { describe, expect, it } from 'vitest';
 import { legacyTitle, lineLabel } from '../../plan/legacy';
-import { dayKindFor, PLAN3_FROM } from '../../plan/plans';
+import { dayKindFor, isOldDay, PLAN3_FROM, PLAN4_FROM } from '../../plan/plans';
 import { addDays, type LocalDate } from '../dates';
 import { describeTarget } from '../describe';
 import { prescribeDay, runBeforeSession } from '../prescribe';
@@ -10,7 +10,7 @@ import { initStates } from '../progression';
 import { computeStats, streak } from '../stats';
 import type { EngineInput, LineResult, SessionLog, TimelineDay } from '../types';
 import { weekPreview } from '../week';
-import { makeInput, noon, perfect, todayAt, trainOn } from './helpers';
+import { makeInput, noon, perfect, runDays, START, todayAt, trainOn } from './helpers';
 
 /** The push-only plan's prescription for a week-1 day, as the old app gave it. */
 function oldPresc(input: EngineInput, day: number) {
@@ -56,7 +56,7 @@ describe('plan v1 sessions after the switch [P10] [Q12]', () => {
       [7, 'off', 2],
     ]);
     expect(t.walk.current.pos).toMatchObject({ week: 2, day: 1 });
-    expect(t.walk.current.plan).toBe(3);
+    expect(t.walk.current.plan).toBe(4); // a day without a session follows the current plan
     expect(t.prescription.title).toBe('Push strength (dynamic)');
   });
 
@@ -125,7 +125,7 @@ describe('the switch week: push-only sessions, then the new plan [Q12]', () => {
       [2, 'training', 2, '2026-12-01'],
       [3, 'off', 2, '2026-12-02'],
     ]);
-    expect(t.walk.current).toMatchObject({ pos: { day: 4 }, plan: 3, kind: 'training' });
+    expect(t.walk.current).toMatchObject({ pos: { day: 4 }, plan: 4, kind: 'training' });
     expect(t.prescription.title).toBe('Abs B (lower abs)');
   });
 
@@ -139,7 +139,7 @@ describe('the switch week: push-only sessions, then the new plan [Q12]', () => {
       [4, 'today', false, 'Abs B (lower abs)'],
       [5, 'upcoming', false, 'Push planche (holds and presses)'],
       [6, 'upcoming', false, 'Abs C (burnout)'],
-      [7, 'upcoming', false, 'Push conditioning (light)'],
+      [7, 'upcoming', false, 'Push balance (one-arm handstand)'],
     ]);
     expect(week[0]!.level).toBe('hard');
     expect(week[4]!.lines[0]).toEqual({ name: 'Full planche', what: '3 x 2 s' });
@@ -159,7 +159,7 @@ describe('the switch week: push-only sessions, then the new plan [Q12]', () => {
     );
     for (const date of [PLAN3_FROM, addDays(PLAN3_FROM, 1), addDays(PLAN3_FROM, 3)]) {
       const t = todayAt(input, date);
-      expect(t.walk.current).toMatchObject({ pos: { day: 3 }, plan: 3, kind: 'training' });
+      expect(t.walk.current).toMatchObject({ pos: { day: 3 }, plan: 4, kind: 'training' });
       expect(t.prescription.title).toBe('Push balance (one-arm handstand)');
     }
   });
@@ -177,10 +177,76 @@ describe('week preview [P12]', () => {
       [4, 'abs', 'upcoming'],
       [5, 'hard', 'upcoming'],
       [6, 'abs', 'upcoming'],
-      [7, 'easy', 'upcoming'],
+      [7, 'skill', 'upcoming'],
     ]);
     expect(week[2]!.lines[2]).toEqual({ name: 'One arm + 3 fingers', what: '6 x 10 s per arm' });
     expect(week.every((d) => !d.legacy)).toBe(true);
     expect(week[0]!.minutes).toBe(t.estimatedMinutes);
+  });
+});
+
+describe('plan 3 sessions after Day 7 became Push balance [H01]', () => {
+  /** Trains the current day under plan 3, as the app did before 2026-12-15. */
+  function trainV3(input: EngineInput, date: LocalDate): SessionLog {
+    const t = todayAt(input, date);
+    const day = { ...t.walk.current, plan: 3 as const };
+    const p = prescribeDay(day, runBeforeSession(t.fold.states, day, input), input);
+    const s: SessionLog = { ...log(`v3-${input.sessions.length}`, day.pos.day, date, p.lines.map((l) => perfect(l))), key: day.key, plan: 3, title: p.title };
+    input.sessions.push(s);
+    return s;
+  }
+
+  it('a logged Push conditioning session replays as itself, and next week Day 7 is Push balance', () => {
+    const input = makeInput();
+    for (let i = 0; i < 7; i++) trainV3(input, addDays(START, i));
+    const t = todayAt(input, addDays(START, 7));
+    const d7 = t.walk.done[6]!;
+    expect(d7.plan).toBe(3);
+    expect(t.fold.prescriptions[d7.session!.id]!.title).toBe('Push conditioning (light)');
+    expect(t.fold.prescriptions[d7.session!.id]!.lines.map((l) => l.line)).toContain('hspuEasy');
+    expect(t.fold.outcomes[d7.session!.id]!.filter((o) => o.prescription.progresses && !o.success)).toEqual([]);
+    expect(t.fold.summaries[d7.session!.id]!.every((x) => x.status !== 'skipped')).toBe(true);
+    // Week 2 follows plan 4.
+    expect(t.walk.current).toMatchObject({ pos: { week: 2, day: 1 }, plan: 4 });
+    const later = todayAt(input, runDays(input, addDays(START, 7), 6));
+    expect(later.walk.current.pos).toMatchObject({ week: 2, day: 7 });
+    expect(later.prescription.title).toBe('Push balance (one-arm handstand)');
+    expect(later.prescription.plan).toBe(4);
+  });
+
+  it('the current week: done days keep plan 3, Day 7 not done yet becomes Push balance; only an old Day 7 shows as old', () => {
+    const input = makeInput();
+    for (let i = 0; i < 3; i++) trainV3(input, addDays(START, i));
+    const t = todayAt(input, addDays(START, 3));
+    expect(t.walk.done.map((d) => d.plan)).toEqual([3, 3, 3]);
+    expect(t.walk.current).toMatchObject({ pos: { day: 4 }, plan: 4 });
+    const week = weekPreview(t, input);
+    expect(week.map((d) => [d.day, d.state, d.legacy ?? false, d.title])).toEqual([
+      [1, 'done', false, 'Push strength (dynamic)'],
+      [2, 'done', false, 'Abs A (heavy)'],
+      [3, 'done', false, 'Push balance (one-arm handstand)'],
+      [4, 'today', false, 'Abs B (lower abs)'],
+      [5, 'upcoming', false, 'Push planche (holds and presses)'],
+      [6, 'upcoming', false, 'Abs C (burnout)'],
+      [7, 'upcoming', false, 'Push balance (one-arm handstand)'],
+    ]);
+    // Only Day 7 differs between plans 3 and 4; everything from the push-only plan differs.
+    expect([isOldDay(3, 1), isOldDay(3, 6), isOldDay(3, 7), isOldDay(2, 1), isOldDay(4, 7)]).toEqual([false, false, true, true, false]);
+  });
+
+  it('balance lines keep their numbers across the switch: Day 7 continues from Day 3', () => {
+    const input = makeInput();
+    for (let i = 0; i < 6; i++) trainV3(input, addDays(START, i));
+    const t = todayAt(input, addDays(START, 6));
+    expect(t.walk.current).toMatchObject({ pos: { day: 7 }, plan: 4 });
+    // The Day 3 swings were clean and rated Right: Day 7 is one step on.
+    const day3 = t.fold.prescriptions[t.walk.done[2]!.session!.id]!.lines.find((l) => l.line === 'oahsSwing')!;
+    const day7 = t.prescription.lines.find((l) => l.line === 'oahsSwing')!;
+    expect(describeTarget(day3)).toBe('4 x 5 per side');
+    expect(describeTarget(day7)).toBe('6, 5, 5, 5 per side');
+  });
+
+  it('the switch date is recorded', () => {
+    expect(PLAN4_FROM).toBe('2026-12-15');
   });
 });

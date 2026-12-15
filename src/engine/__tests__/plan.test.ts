@@ -1,4 +1,5 @@
-// Week 1 of the one-arm handstand and planche plan (PLAN_SPEC §0, DECISIONS Q01–Q10).
+// Week 1 of the one-arm handstand and planche plan (PLAN_SPEC §0, DECISIONS Q01–Q10), with Push balance
+// on Day 7 since plan 4 [H01].
 import { describe, expect, it } from 'vitest';
 import { PLANS } from '../../plan/plans';
 import { LINES } from '../../plan/progression';
@@ -27,7 +28,7 @@ const ABS = ['dragonFlag', 'weightedSitup', 'russianTwist', 'legRaise', 'windshi
 describe('week 1 numbers', () => {
   const w = weekOne();
 
-  it('seven training days: push and abs alternate, conditioning comes right before strength', () => {
+  it('seven training days: push and abs alternate, two balance days [H01]', () => {
     expect([1, 2, 3, 4, 5, 6, 7].map((d) => w[d]!.prescription.title)).toEqual([
       'Push strength (dynamic)',
       'Abs A (heavy)',
@@ -35,7 +36,7 @@ describe('week 1 numbers', () => {
       'Abs B (lower abs)',
       'Push planche (holds and presses)',
       'Abs C (burnout)',
-      'Push conditioning (light)',
+      'Push balance (one-arm handstand)',
     ]);
     for (let d = 1; d <= 7; d++) expect(w[d]!.walk.current.kind).toBe('training');
   });
@@ -118,16 +119,12 @@ describe('week 1 numbers', () => {
     ]);
   });
 
-  it('Day 7: Push conditioning, light: nothing rated, nothing near failure', () => {
-    expect(summary(w[7]!)).toEqual([
-      ['handstandPractice', '10 min', 90],
-      ['hspuEasy', '3 x 4', 90],
-      ['dipsEasy', '3 x 10', 60],
-      ['pushupEasy', '3 x 15', 60],
-      ['lSit', '4 x 10 s', 60],
-    ]);
-    expect(w[7]!.prescription.lines.every((l) => !l.askEffort)).toBe(true);
-    expect(w[7]!.prescription.lines.filter((l) => l.rir).every((l) => l.rir === '4+')).toBe(true);
+  it('Day 7: Push balance again, the same session as Day 3, one session further on [H01]', () => {
+    const shape = (d: number) => w[d]!.prescription.lines.map((l) => [l.line, l.restSec, l.restAfterSec]);
+    expect(shape(7)).toEqual(shape(3));
+    const swing = (d: number) => describeTarget(w[d]!.prescription.lines.find((l) => l.line === 'oahsSwing')!);
+    expect([swing(3), swing(7)]).toEqual(['4 x 5 per side', '6, 5, 5, 5 per side']);
+    expect(w[7]!.prescription.title).toBe('Push balance (one-arm handstand)');
   });
 
   it('no pull work and no human flag anywhere in the week', () => {
@@ -157,13 +154,14 @@ describe('week 1 numbers', () => {
     expect(asks(2)).toEqual(['dragonFlag', 'weightedSitup', 'russianTwist', 'legRaise', 'hollowHold']);
     expect(asks(3)).toEqual(['oahsSwing', 'oahsFinger']);
     expect(asks(5)).toEqual(['tuckPlanchePushup', 'pseudoPlanche']);
-    expect(asks(7)).toEqual([]);
+    // Day 7 is a balance day: the swings still ask; the finger holds stopped calibrating on Day 3.
+    expect(asks(7)).toEqual(['oahsSwing']);
     // Rated Right on Day 2: the hollow hold has its start, so Day 4 no longer asks.
     expect(w[4]!.prescription.lines.find((l) => l.line === 'hollowHold')!.askEffort).toBe(false);
   });
 
   it('sessions are stamped with the plan they follow', () => {
-    for (let d = 1; d <= 7; d++) expect(w[d]!.prescription.plan).toBe(3);
+    for (let d = 1; d <= 7; d++) expect(w[d]!.prescription.plan).toBe(4);
   });
 });
 
@@ -172,11 +170,11 @@ describe('weekly structure [Q02]', () => {
   const all = [1, 2, 3, 4, 5, 6, 7].map((d) => w[d]!.prescription.lines.map((l) => l.exercise as string));
   const daysWith = (pred: (e: string) => boolean) => all.filter((ex) => ex.some(pred)).length;
 
-  it('handstand on every push day, straight-arm planche on one, one-arm work on one, abs on three', () => {
+  it('handstand on three push days, straight-arm planche on one, one-arm work on two, HSPU on one, abs on three [H01]', () => {
     expect(daysWith((e) => e.startsWith('handstand'))).toBe(3);
     expect(daysWith((e) => e.startsWith('planche'))).toBe(1);
-    expect(daysWith((e) => e.startsWith('oahs'))).toBe(1);
-    expect(daysWith((e) => e === 'hspu' || e === 'archerHspu')).toBe(2);
+    expect(daysWith((e) => e.startsWith('oahs'))).toBe(2);
+    expect(daysWith((e) => e === 'hspu' || e === 'archerHspu')).toBe(1);
     expect(daysWith((e) => ABS.includes(e))).toBe(3);
   });
 
@@ -188,7 +186,7 @@ describe('weekly structure [Q02]', () => {
     const count = (id: string) => [2, 4, 6].filter((d) => w[d]!.prescription.lines.some((l) => l.line === id)).length;
     for (const id of ABS.filter((x) => x !== 'hollowHold')) expect(count(id)).toBe(2);
     expect(count('hollowHold')).toBe(3);
-    expect([1, 3, 5, 7].map((d) => DAYS[d]!.level)).toEqual(['hard', 'skill', 'hard', 'easy']);
+    expect([1, 3, 5, 7].map((d) => DAYS[d]!.level)).toEqual(['hard', 'skill', 'hard', 'skill']);
   });
 
   it('15 to 17 hard abs sets per abs day', () => {
@@ -260,7 +258,7 @@ describe('player steps', () => {
     expect(buildSteps(w[4]!.prescription).find((s) => s.kind === 'reps' && s.line === 'windshieldWiper')).toMatchObject({ perSide: true });
   });
 
-  it('estimated lengths: balance the longest, strength ~70, planche ~60, conditioning ~40, abs ~30 min', () => {
+  it('estimated lengths: balance the longest (twice), strength ~70, planche ~60, abs ~30 min', () => {
     const m = (d: number) => w[d]!.estimatedMinutes;
     expect(m(3)).toBeGreaterThan(m(1));
     expect(m(3)).toBeGreaterThan(m(5));
@@ -268,7 +266,7 @@ describe('player steps', () => {
     expect(m(1)).toBeLessThan(78);
     expect(m(5)).toBeGreaterThan(52);
     expect(m(5)).toBeLessThan(68);
-    expect(m(7)).toBeLessThan(48);
+    expect(Math.abs(m(7) - m(3))).toBeLessThanOrEqual(3);
     for (const d of [2, 4, 6]) {
       expect(m(d)).toBeGreaterThan(22);
       expect(m(d)).toBeLessThan(40);

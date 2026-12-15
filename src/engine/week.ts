@@ -2,7 +2,7 @@
 // today shows today's numbers, and later days show their numbers as of today.
 import { isTestKind } from '../plan/blocks';
 import { legacyTitle, lineLabel } from '../plan/legacy';
-import { CURRENT_PLAN, dayKindFor, planDay, type PlanVersion } from '../plan/plans';
+import { CURRENT_PLAN, dayKindFor, isOldDay, planDay, type PlanVersion } from '../plan/plans';
 import type { DayLevel } from '../plan/slots';
 import { posKey } from './cycle';
 import { describeTarget } from './describe';
@@ -90,7 +90,7 @@ export function weekPreview(t: Today, input: EngineInput): WeekDayPreview[] {
       level: levelOf(kind, d.day, plan),
       name: template.name,
       title: presc?.title ?? template.name,
-      legacy: plan !== CURRENT_PLAN || undefined,
+      legacy: isOldDay(plan, d.day) || undefined,
       minutes: presc && lines.length ? Math.round(estimateSeconds(buildSteps(presc)) / 60) : 0,
       lines,
     };

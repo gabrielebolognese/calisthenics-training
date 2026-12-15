@@ -385,6 +385,7 @@ function subtitle(st: Step, p: LiveSession['phase'], s: LiveSession, now: number
     return `Attempt ${p.i + 1} of ${st.count}${st.alternate ? ` · ${attemptSide(p.i) === 'L' ? 'left' : 'right'} arm` : ''}`;
   }
   if (st.kind === 'maxHold' && st.sets > 1) return `Try ${st.set + 1} of ${st.sets}`;
+  if (st.kind === 'amrap' && st.sets && st.sets > 1) return `Set ${st.set! + 1} of ${st.sets}`;
   return null;
 }
 
@@ -505,7 +506,7 @@ function Main({ s, st, now, left, dispatch }: MainProps): ReactNode {
       return (
         <>
           <div className="kicker">Max reps{st.kind === 'amrap' && st.sideLabel ? ` · ${st.sideLabel}` : ''}</div>
-          <div className="next">Clean reps only</div>
+          <div className="next">{st.kind === 'amrap' && st.sets ? 'Do the set to max, then enter how many' : 'Clean reps only'}</div>
           <div style={{ width: '100%', maxWidth: 360 }}>
             <Stepper value={p.value} onChange={(v) => dispatch({ type: 'count', value: v })} />
           </div>

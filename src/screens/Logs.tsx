@@ -8,6 +8,7 @@ import { sessionMs } from '../engine/stats';
 import type { LineResult, SessionLog, SetResult } from '../engine/types';
 import { EXERCISES } from '../plan/exercises';
 import { legacyTitle, lineLabel } from '../plan/legacy';
+import { HANDS_KEY } from '../engine/hands';
 import { LINES } from '../plan/progression';
 import { GOALS, type Goal } from '../plan/targets';
 import type { LineId } from '../plan/types';
@@ -255,7 +256,9 @@ function Sessions({ ctx, onOpen }: { ctx: AppCtx; onOpen: (id: string) => void }
               <span className="row-main">
                 <span className="row-name">{titleOf(ctx, s)}</span>
                 <span className="small muted">
-                  {[d ? positionShort(d) : 'Extra practice', formatDuration(sessionMs(s)), s.finishedEarly && 'finished early'].filter(Boolean).join(' · ')}
+                  {[d ? positionShort(d) : s.key === HANDS_KEY ? 'Every day, on top of the plan' : 'Extra practice', formatDuration(sessionMs(s)), s.finishedEarly && 'finished early']
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </span>
               <Icon name="chevron" size={18} className="chev" />
@@ -346,13 +349,13 @@ function SessionDetail({ ctx, session, onBack }: { ctx: AppCtx; session: Session
           return (
             <div className="card" key={r.line}>
               <div className="row spread">
-                <strong>{p?.name ?? lineLabel(r.line)}</strong>
+                <strong>{p?.name ?? `${lineLabel(r.line)}${r.knees ? ', on knees' : ''}`}</strong>
                 {o && p?.progresses && (
                   <span className={`chip small-chip ${o.success ? 'good' : 'warn'}`}>{o.success ? '✓ clean' : '↻ repeat'}</span>
                 )}
               </div>
               <div className="small muted" style={{ marginTop: 2 }}>
-                Prescribed: {p ? describeTarget(p) : '–'}
+                Prescribed: {p ? describeTarget(p) : session.key === HANDS_KEY ? 'every set to max' : '–'}
                 {r.effort ? ` · rated ${EFFORT[r.effort]}` : ''}
                 {r.barHeight ? ` · bar to ${r.barHeight === 'lowerChest' ? 'lower chest' : r.barHeight}` : ''}
                 {r.endedBy ? ` · ended by ${r.endedBy}` : ''}

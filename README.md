@@ -2,7 +2,7 @@
 
 A personal, offline-first PWA that runs one specific 24-week calisthenics strength plan on a PC or an iPhone. It shows exactly what to do today, times every hold and rest, logs every set, and computes the next session from the logs using the plan's progression rules. It is built for a single user: no accounts, no analytics, and all data lives in the browser in IndexedDB, with an optional copy in a private Supabase backup. It is not a general-purpose fitness app, but the plan is encoded as data, so the code is a worked example of a rule-driven training engine.
 
-Since 2026-12-05 the plan is one-arm handstand and planche focused: four push days (strength, balance, planche, light conditioning) alternate with three hard abs days, all done at home with no bar (`PLAN_SPEC.md` §0, `DECISIONS.md` Q01–Q15). Today has "Skip this session" and "Do the next session now" (Q16–Q17); the player can pause, go back one exercise and start over (R01–R03). On a wide window the app uses its PC layout; on a phone it keeps the phone layout.
+Since 2026-12-05 the plan is one-arm handstand and planche focused: four push days (strength, balance, planche, light conditioning) alternate with three hard abs days, all done at home with no bar (`PLAN_SPEC.md` §0, `DECISIONS.md` Q01–Q15). Since 2026-12-15 Day 7 is a second balance day and a short hand training session (knuckle and fingertip push-ups) runs every day on top (H01–H04). Today has "Skip this session" and "Do the next session now" (Q16–Q17); the player can pause, go back one exercise and start over (R01–R03). On a wide window the app uses its PC layout; on a phone it keeps the phone layout.
 
 **App:** https://gabrielebolognese.github.io/calisthenics-training/ (on iPhone: open in Safari, Share, Add to Home Screen).
 
@@ -147,7 +147,7 @@ Main entry points: `computeToday(input, now)` in `src/engine/index.ts` and the p
 
 - [BRIEF.md](BRIEF.md): the original brief, describing what the app must do.
 - [PLAN_SPEC.md](PLAN_SPEC.md): the training plan, extracted into the structure the code follows. §0 is the current plan; Appendix A the push-only plan before it.
-- [DECISIONS.md](DECISIONS.md): every gap the plan or brief left open and what was chosen, including the later redesign, the cloud backup, the push-only plan with the PC layout (P01–P12) and the one-arm handstand and planche plan (Q01–Q15), skipping a session and more than one session a day (Q16–Q17), and pause, back and start over in the player (R01–R03).
+- [DECISIONS.md](DECISIONS.md): every gap the plan or brief left open and what was chosen, including the later redesign, the cloud backup, the push-only plan with the PC layout (P01–P12) and the one-arm handstand and planche plan (Q01–Q15), skipping a session and more than one session a day (Q16–Q17), pause, back and start over in the player (R01–R03), and the second balance day with daily hand training (H01–H04).
 - [DEPLOY.md](DEPLOY.md): deployment, the one-time Supabase setup and how the backup works.
 - [IPHONE_CHECKLIST.md](IPHONE_CHECKLIST.md): manual tests to run on the phone.
 

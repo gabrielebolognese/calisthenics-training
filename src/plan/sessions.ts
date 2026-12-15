@@ -1,6 +1,7 @@
-// The current plan (since 2026-12-05): one-arm handstand and planche focused [Q01–Q14]. No bar, home only [Q15].
-// Four push days (strength, balance, planche, conditioning) alternate with three abs days.
-// PLAN_SPEC §0. Rest in seconds.
+// The current plan (plan 4, since 2026-12-15): one-arm handstand and planche focused [Q01–Q15].
+// Four push days (strength, balance, planche, balance again) alternate with three abs days [H01].
+// No bar, home only [Q15]. Hand training runs every day on top, outside the week (engine/hands.ts) [H02].
+// Plan 3 (Day 7 = Push conditioning) is frozen in sessionsV3.ts. PLAN_SPEC §0. Rest in seconds.
 import { ABS_RIR } from './abs';
 import type { DayKind, WeekKind } from './blocks';
 import { hspuForBlock, plancheSwitched as switched, TEST_REST, type DayTemplate, type PlanDef, type Slot, type TestDay, type TestDayKind } from './slots';
@@ -13,6 +14,16 @@ const abs = (line: LineId, rest = 60, rir = ABS_RIR): Slot => ({ line, rest, rir
 const dragon = abs('dragonFlag', 90, '1');
 // Every abs day ends with a hollow hold, so the last thing is a burn [Q09].
 const FINISHER: Slot = { line: 'hollowHold', rest: 45, keepInDeload: true };
+
+/** Push balance, on Day 3 and again on Day 7 [Q04] [H01]. */
+const BALANCE: Slot[] = [
+  { line: 'oahsSwing', rest: 90 },
+  { line: 'oahsTries', rest: 75, restAfter: 120 },
+  { line: 'oahsFinger', rest: 120 },
+  { line: 'oahsShift', rest: 120, maxAttempt: true },
+  { line: 'handstandMax', rest: 180, maxAttempt: true, askEndedBy: true },
+  { line: 'handstandLong', rest: 120 },
+];
 
 export const DAYS: Record<number, DayTemplate> = {
   1: {
@@ -48,14 +59,7 @@ export const DAYS: Record<number, DayTemplate> = {
     focus: 'one-arm handstand',
     level: 'skill',
     minutes: '~75 min',
-    slots: [
-      { line: 'oahsSwing', rest: 90 },
-      { line: 'oahsTries', rest: 75, restAfter: 120 },
-      { line: 'oahsFinger', rest: 120 },
-      { line: 'oahsShift', rest: 120, maxAttempt: true },
-      { line: 'handstandMax', rest: 180, maxAttempt: true, askEndedBy: true },
-      { line: 'handstandLong', rest: 120 },
-    ],
+    slots: BALANCE,
   },
   4: {
     day: 4,
@@ -92,21 +96,16 @@ export const DAYS: Record<number, DayTemplate> = {
     minutes: '~30 min',
     slots: [dragon, abs('weightedVup', 45), abs('windshieldWiper', 45), abs('russianTwist', 45), FINISHER],
   },
+  // Push balance again in place of Push conditioning [H01]. Chest-to-wall holds moved here with it:
+  // they still follow a handstand max that ended at the shoulders [D31].
   7: {
     day: 7,
-    name: 'Push conditioning',
-    short: 'Cond.',
-    focus: 'light',
-    level: 'easy',
-    minutes: '~40 min',
-    slots: [
-      { line: 'handstandPractice', rest: 90, keepInDeload: true },
-      { line: 'chestToWall', rest: 90, when: (c) => c.facts.chestToWall },
-      { line: 'hspuEasy', rest: 90, rir: '4+' },
-      { line: 'dipsEasy', rest: 60, rir: '4+' },
-      { line: 'pushupEasy', rest: 60, rir: '4+' },
-      { line: 'lSit', rest: 60, keepInDeload: true },
-    ],
+    name: 'Push balance',
+    short: 'Balance',
+    focus: 'one-arm handstand',
+    level: 'skill',
+    minutes: '~75 min',
+    slots: [...BALANCE, { line: 'chestToWall', rest: 90, when: (c) => c.facts.chestToWall }],
   },
 };
 
@@ -154,4 +153,4 @@ function dayKindFor(weekKind: WeekKind, day: number): DayKind {
   return 'deload';
 }
 
-export const PLAN_V3: PlanDef = { version: 3, days: DAYS, tests: TEST_DAYS, dayKindFor, rirOverrides: { hspuB1: '2–3' } };
+export const PLAN_V4: PlanDef = { version: 4, days: DAYS, tests: TEST_DAYS, dayKindFor, rirOverrides: { hspuB1: '2–3' } };

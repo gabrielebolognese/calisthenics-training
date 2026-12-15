@@ -13,11 +13,11 @@ The PDF was the source of truth for training content until 2026-11-24, when you 
 
 ---
 
-## 0. Current plan: one-arm handstand and planche (since 2026-12-05) [Q01–Q15]
+## 0. Current plan: one-arm handstand and planche (plan 4, since 2026-12-15) [Q01–Q15] [H01–H04]
 
-Skipping a session and training more than one session a day: §3.4, Q16–Q17. Pausing, going back one exercise and starting a session over: DECISIONS R01–R03.
+Since 2026-12-15 Day 7 is a second Push balance day instead of Push conditioning [H01], and hand training runs every day on top of the week (§0.6) [H02]. Skipping a session and training more than one session a day: §3.4, Q16–Q17. Pausing, going back one exercise and starting a session over: DECISIONS R01–R03.
 
-You changed the plan again: four push days with their own focus (strength, balance, planche, conditioning) alternating with three abs days. This section is the plan the app runs. The push-only plan it replaced is kept in Appendix A: sessions logged before 2026-12-05 replay through it [Q12]. The sections after this one are the original PDF extraction: their rules still apply to every line that is still here (handstand, planche, 90°, archer, HSPU, dips, pseudo planche, L-sit, deloads, tests, recovery), and where they conflict with this section, this section wins. Sections marked **(v1)** are replaced.
+Four push days with their own focus (strength, balance, planche, balance again) alternate with three abs days. This section is the plan the app runs. The push-only plan it replaced is kept in Appendix A: sessions logged before 2026-12-05 replay through it [Q12]. The sections after this one are the original PDF extraction: their rules still apply to every line that is still here (handstand, planche, 90°, archer, HSPU, dips, pseudo planche, L-sit, deloads, tests, recovery), and where they conflict with this section, this section wins. Sections marked **(v1)** are replaced.
 
 ### 0.1 The week
 
@@ -29,9 +29,10 @@ You changed the plan again: four push days with their own focus (strength, balan
 | 4 | Abs B (lower abs) | Abs | Lying leg raise, windshield wiper, weighted V-up, weighted sit-up, hollow hold | ~30 min |
 | 5 | Push planche (holds and presses) | Hard | Full planche, adv tuck or half-straddle, one-leg (until the switch), tuck planche push-ups, pseudo planche push-ups, leans | ~60 min |
 | 6 | Abs C (burnout) | Abs | Dragon flag, weighted V-up, windshield wiper, weighted Russian twist (45 s rests), hollow hold | ~28 min |
-| 7 | Push conditioning (light) | Easy | Handstand practice, easy HSPU, easy dips, push-ups, L-sit | ~41 min |
+| 7 | Push balance (one-arm handstand) | Skill | The Day 3 session again, one session further on; chest-to-wall holds when the last max ended at the shoulders | ~73 min |
+| every day | Hand training, on top | n/a | Knuckle and fingertip push-ups, alternating, every set to max (§0.6) | ~4 to 8 min |
 
-No fixed rest day [Q02]: rest when you need to and the plan waits. Weekly exposures: handstand 3 (Days 1, 3, 7), one-arm work 1 (Day 3), straight-arm planche 1 (Day 5), HSPU 2 (Days 1, 7), abs 3 days with each main exercise twice. Everything is done at home with no bar [Q15]: dips between two chairs or on a counter corner, leg raises and wipers lying on the floor. Push days warm up with §4 (10 min, pike shrugs in place of scapular pulls); abs days with the abs warm-up [P08] (easy lying leg raises in place of the dead hang).
+No fixed rest day [Q02]: rest when you need to and the plan waits. Weekly exposures: handstand 3 (Days 1, 3, 7), one-arm work 2 (Days 3, 7), straight-arm planche 1 (Day 5), HSPU 1 (Day 1, plus GTG if on), abs 3 days with each main exercise twice, hand training 7 [H01] [H02]. Everything is done at home with no bar [Q15]: dips between two chairs or on a counter corner, leg raises and wipers lying on the floor. Push days warm up with §4 (10 min, pike shrugs in place of scapular pulls); abs days with the abs warm-up [P08] (easy lying leg raises in place of the dead hang).
 
 ### 0.2 Sessions, week 1
 
@@ -69,16 +70,11 @@ No fixed rest day [Q02]: rest when you need to and the plan waits. Weekly exposu
 | 5 | `pseudoPlanche` | 3 x 8 | 90 s | 2 | PP1 |
 | 6 | `plancheLean` | 3 x 20 s | 90 s | n/a | PL |
 
-**Day 7: Push conditioning (easy)**
+**Day 7: Push balance (skill)** [H01]
 
-| # | Line | Week 1 | Rest | RIR | Rule |
-|---|---|---|---|---|---|
-| 1 | `handstandPractice` | 10 min | 90 s | n/a | none |
-| 1b | `chestToWall` | 2 x 60 s, while the last max ended at the shoulders | 90 s | n/a | D31 |
-| 2 | `hspuEasy` | 3 x 40% of the latest HSPU test | 90 s | 4+ | ES |
-| 3 | `dipsEasy` | 3 x 10 | 60 s | 4+ | fixed |
-| 4 | `pushupEasy` | 3 x 15 | 60 s | 4+ | fixed |
-| 5 | `lSit` | 4 x 10 s | 60 s | n/a | D41 |
+The same lines, order and rests as Day 3, then `chestToWall` 2 x 60 s (90 s rest) while the last handstand max ended at the shoulders [D31]. The lines are shared with Day 3, so each clean session moves them: swings, finger holds and tries can step up twice a week.
+
+Until 2026-12-14 (plan 3) Day 7 was Push conditioning: `handstandPractice` 10 min, `chestToWall` as above, `hspuEasy` 3 x 40% of the latest HSPU test, `dipsEasy` 3 x 10, `pushupEasy` 3 x 15, `lSit` 4 x 10 s. Those sessions replay through that day (sessionsV3.ts); the lines are no longer prescribed and keep their last state.
 
 **Days 2, 4, 6: Abs A, B, C.** Last set of every exercise to failure; dragon flags stop one rep short [Q08].
 
@@ -122,12 +118,30 @@ Unchanged from earlier: H1 (handstand), N1 to N3 (90°), S1 to S3 (HSPU), A1 (ar
 | 4 | Abs B, as normal | Abs B, as normal |
 | 5 | Test: planche (full planche max, half-straddle if switched, one-leg L, one-leg R, adv tuck) | Push planche, deload |
 | 6 | Abs C, as normal | Abs C, as normal |
-| 7 | Push conditioning, deload | Push conditioning, deload |
+| 7 | Push balance, deload (no max attempts) | Push balance, deload |
 
 ### 0.5 Goals, GTG, old logs
 - Goals: HSPU, 90° push-up, archer HSPU, handstand, one-arm handstand (10 s per arm), planche (full planche, 5 clean seconds), abs [Q13].
 - GTG: optional, wall HSPU only, on Day 4 only, never in deload or test weeks [Q14].
-- Sessions record the plan they were done under. Sessions before 2026-12-05 replay through Appendix A's week; rest days that came before then stay rest days [Q12].
+- Sessions record the plan they were done under. Sessions before 2026-12-05 replay through Appendix A's week; rest days that came before then stay rest days [Q12]. Sessions from 2026-12-05 to 2026-12-14 are plan 3 and replay through its week (Day 7 = Push conditioning) [H01].
+
+### 0.6 Hand training, every day [H02–H04]
+
+Fingers and knuckles. Its own short session, shown on Today every day (rest days and skipped days too), usually done in the morning. It never replaces, blocks or counts as the day's session, and it doesn't touch the streak or any other line.
+
+- **Exercises:** knuckle push-up and fingertip push-up, both starting on the knees. They alternate set by set: knuckles 1, fingers 1, knuckles 2, fingers 2 (then 3 and 3).
+- **Sets:** every set to max, clean reps only. After each set the app asks how many (prefilled with last time's number for that set) and logs it.
+- **Rest:** worked out from the set just done: 30 s + 4 s per rep, at least 40 s, at most 75 s, then timed [H03].
+- **Progression, per exercise** [H04], from the logged reps. "Every set" means the lowest set of a session with all its sets done; "in a row" means consecutive hand sessions.
+
+| Now | Next step when every set reaches | Next |
+|---|---|---|
+| On knees, 2 sets | 8+ on 2 sessions in a row | On knees, 3 sets |
+| On knees, 3 sets | 12+ on 2 sessions in a row | Full push-ups, 2 sets |
+| Full, 2 sets | 5+ on 2 sessions in a row | Full, 3 sets |
+| Full, 3 sets | top of the ladder | reps keep climbing set by set |
+
+Full push-ups with a best set under 2 reps on 2 sessions in a row: back to the knees with 3 sets. A session with fewer sets than prescribed (stopped early) counts neither way. A missed day changes nothing. Length: about 4 min with 2 sets each, about 8 min with 3.
 
 ---
 

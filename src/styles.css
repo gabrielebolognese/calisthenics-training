@@ -543,6 +543,14 @@ textarea:focus {
   margin: 6px 0 0;
 }
 
+.hand-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
 .skip-row {
   display: grid;
   justify-items: center;

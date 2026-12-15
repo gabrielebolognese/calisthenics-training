@@ -5,6 +5,7 @@
 import { CYCLE_WEEKS, DAYS_PER_WEEK, isTestWeek, type WeekKind } from '../plan/blocks';
 import { CURRENT_PLAN, dayKindFor, PLAN3_FROM, planOf, type PlanVersion } from '../plan/plans';
 import { addDays, maxDate, minDate, type LocalDate } from './dates';
+import { HANDS_KEY } from './hands';
 import type { EngineEvent, EngineInput, Position, TimelineDay } from './types';
 
 export function posKey(p: Position): string {
@@ -34,7 +35,8 @@ export interface WalkResult {
 const byAt = <T extends { at: number }>(a: T, b: T) => a.at - b.at;
 
 export function walk(input: Pick<EngineInput, 'baselines' | 'sessions' | 'events'>, today: LocalDate): WalkResult {
-  const sessions = new Map(input.sessions.filter((s) => s.key !== 'extra').map((s) => [s.key, s]));
+  // The optional extra practice and hand training are not cycle days [D63] [H02].
+  const sessions = new Map(input.sessions.filter((s) => s.key !== 'extra' && s.key !== HANDS_KEY).map((s) => [s.key, s]));
   const inserts = input.events.filter((e) => e.type === 'earlyDeload').sort(byAt);
   const jumps = input.events.filter((e) => e.type === 'jump').sort(byAt);
   const skips = input.events.filter((e) => e.type === 'skipDay').sort(byAt);

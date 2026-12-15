@@ -2,6 +2,7 @@
 import { GTG_DAYS, GTG_ROWS, gtgReps } from '../plan/gtg';
 import { computeAlerts, type Alert } from './alerts';
 import { walk, weekStrip, type WalkResult } from './cycle';
+import { handsToday, type HandsToday } from './hands';
 import { localDate, type LocalDate } from './dates';
 import { deriveFacts } from './facts';
 import { prescribeDay, runBeforeSession, type SessionPrescription } from './prescribe';
@@ -31,6 +32,8 @@ export interface Today {
   alerts: Alert[];
   tests: TestPoint[];
   gtg: Gtg | null;
+  /** Hand training: every day, outside the week [H02]. */
+  hands: HandsToday;
 }
 
 export function computeToday(input: EngineInput, now: number, options: SessionOptions = {}): Today {
@@ -62,6 +65,7 @@ export function computeToday(input: EngineInput, now: number, options: SessionOp
     alerts: computeAlerts(input, w, f, date),
     tests,
     gtg,
+    hands: handsToday(input.sessions, w.current, date),
   };
 }
 

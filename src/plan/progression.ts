@@ -417,6 +417,9 @@ const LIST: LineDef[] = [
   hspuB3,
   hspuEasy,
   dips,
+  // Hand training [H02]: prescribed and progressed by engine/hands.ts from its own sessions, never in the week.
+  fixedLine('knucklePushup', { exercise: 'knucklePushup', kind: 'amrap' }),
+  fixedLine('fingerPushup', { exercise: 'fingerPushup', kind: 'amrap' }),
   ...ABS_LINES,
   ...TEST_LINES,
 ];

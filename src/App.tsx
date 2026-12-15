@@ -4,6 +4,7 @@ import { useView } from './app/view';
 import { cloud, startAutoBackup } from './cloud';
 import { addEvent, finishLive, loadAll, requestPersistence, saveBaselines, saveSettings, type AppData } from './db/repo';
 import type { AppSettings } from './db/schema';
+import { HANDS_KEY } from './engine/hands';
 import { computeToday } from './engine/index';
 import { extraPracticePrescription } from './engine/prescribe';
 import type { SessionOptions } from './engine/rules';
@@ -144,6 +145,13 @@ function Shell({
     );
   };
 
+  // Hand training: its own short session, every day, outside the week [H02].
+  const startHands = () => {
+    startGesture(data.settings);
+    const h = today.hands;
+    begin(startSession({ id: newId(), key: HANDS_KEY, date: today.date, prescription: h.prescription, steps: h.steps, now: Date.now(), speed }));
+  };
+
   const startExtra = () => {
     startGesture(data.settings);
     const prescription = extraPracticePrescription(today.walk.current, today.states, input);
@@ -184,7 +192,7 @@ function Shell({
         <SettingsScreen ctx={ctx} onBack={() => setSettingsOpen(false)} />
       ) : (
         <>
-          {tab === 'today' && <Today ctx={ctx} onStart={start} onExtra={startExtra} options={options} setOptions={setOptions} />}
+          {tab === 'today' && <Today ctx={ctx} onStart={start} onExtra={startExtra} onHands={startHands} options={options} setOptions={setOptions} />}
           {tab === 'stats' && <Stats ctx={ctx} />}
           {tab === 'logs' && <Logs ctx={ctx} />}
         </>

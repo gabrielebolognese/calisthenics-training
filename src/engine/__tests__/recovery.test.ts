@@ -1,5 +1,6 @@
 // Deload and test weeks, early deload, long break, performance drop, planche pain, GTG, check-ins, next cycle.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { LINES } from '../../plan/progression';
 import { addDays } from '../dates';
 import { describeTarget } from '../describe';
 import type { Today } from '../index';
@@ -66,12 +67,14 @@ describe('scheduled deload and test week (week 8)', () => {
     ]);
   });
 
-  it('Day 7 deload: half the sets, same numbers, RIR 4', () => {
+  it('Day 7 deload: the balance day with half the sets, RIR 4, no max attempts [H01]', () => {
     const t = days.get('8-7')!;
-    expect(t.prescription.title).toBe('Push conditioning · deload');
-    expect(desc(t, 'dipsEasy')).toBe('2 x 10');
-    expect(lineOf(t, 'dipsEasy')!.rir).toBe('4');
-    expect(desc(t, 'handstandPractice')).toBe('10 min');
+    expect(t.prescription.title).toBe('Push balance · deload');
+    expect(ids(t)).toEqual(['oahsSwing', 'oahsTries', 'oahsFinger', 'handstandLong']);
+    expect(lineOf(t, 'oahsSwing')!.rir).toBe('4');
+    expect(desc(t, 'oahsTries')).toBe('6 attempts');
+    expect(desc(t, 'handstandLong')).toBe('2 x 90 s'); // 75% of the 120 s test max
+    expect(t.prescription.lines.every((l) => !l.progresses)).toBe(true);
   });
 
   it('test and deload sessions do not move progression', () => {
@@ -236,7 +239,7 @@ describe('next cycle [D56]', () => {
     expect(w1(1)!.walk.current.pos.cycle).toBe(2);
     expect(desc(w1(1), 'handstand')).toBe('3 x 65 s');
     expect(desc(w1(1), 'hspuB1')).toBe('5 x 10');
-    expect(desc(w1(7), 'hspuEasy')).toBe('3 x 7'); // 40% of 18
+    expect(describeTarget(LINES.hspuEasy.target(w1(1)!.states.hspuEasy, {} as never)!)).toBe('3 x 7'); // 40% of 18
     expect(desc(w1(1), 'archer')).toBe('4 x 4 per side');
   });
 });

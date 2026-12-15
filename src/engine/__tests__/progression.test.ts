@@ -139,9 +139,11 @@ describe('Block 1 projection if every session succeeds (PLAN_SPEC §7.8)', () =>
     expect(at(days, 7, 1, 'dips')).toBe('3 x 14');
   });
 
-  it('one-arm work: swings by double progression, finger holds +2 s then one finger fewer [Q04]', () => {
-    expect(row(3, 'oahsSwing').slice(0, 3)).toEqual(['4 x 5 per side', '6, 5, 5, 5 per side', '6, 6, 5, 5 per side']);
-    expect(row(3, 'oahsFinger')).toEqual([
+  it('one-arm work, on both balance days: swings by double progression, finger holds +2 s then one finger fewer [Q04] [H01]', () => {
+    // Day 3 and Day 7 run the same lines, so each clean session moves them: twice a week.
+    const both = (id: LineId) => [1, 2, 3, 4].flatMap((w) => [at(days, w, 3, id), at(days, w, 7, id)]);
+    expect(both('oahsSwing').slice(0, 4)).toEqual(['4 x 5 per side', '6, 5, 5, 5 per side', '6, 6, 5, 5 per side', '6, 6, 6, 5 per side']);
+    expect(both('oahsFinger')).toEqual([
       '6 x 10 s per arm',
       '6 x 12 s per arm',
       '6 x 14 s per arm',
@@ -149,8 +151,9 @@ describe('Block 1 projection if every session succeeds (PLAN_SPEC §7.8)', () =>
       '6 x 18 s per arm',
       '6 x 20 s per arm',
       '6 x 8 s per arm',
+      '6 x 10 s per arm',
     ]);
-    expect(days.get('7-3')!.prescription.lines.find((l) => l.line === 'oahsFinger')!.name).toBe('One arm + 2 fingers');
+    expect(days.get('4-3')!.prescription.lines.find((l) => l.line === 'oahsFinger')!.name).toBe('One arm + 2 fingers');
   });
 
   it('abs lines move two or three times a week', () => {
@@ -166,10 +169,9 @@ describe('Block 1 projection if every session succeeds (PLAN_SPEC §7.8)', () =>
     expect(row(4, 'legRaise').slice(0, 3)).toEqual(['11, 10, 10, 10', '11, 11, 11, 10', '12, 11, 11, 11']);
   });
 
-  it('the conditioning day stays fixed: easy HSPU, dips and push-ups do not progress', () => {
-    expect(row(7, 'hspuEasy')).toEqual(weeks.map(() => '3 x 4'));
-    expect(row(7, 'dipsEasy')).toEqual(weeks.map(() => '3 x 10'));
-    expect(row(7, 'pushupEasy')).toEqual(weeks.map(() => '3 x 15'));
+  it('no conditioning day any more: easy HSPU, dips, push-ups and L-sits are not prescribed [H01]', () => {
+    const gone: LineId[] = ['handstandPractice', 'hspuEasy', 'dipsEasy', 'pushupEasy', 'lSit'];
+    for (const t of days.values()) expect(t.prescription.lines.filter((l) => gone.includes(l.line))).toEqual([]);
   });
 
   it('lines at their top say so', () => {
@@ -245,7 +247,7 @@ describe('weekly handstand and the max (H1, [D29], [D30])', () => {
     expect(at(days, 2, 3, 'handstandLong')).toBe('3 x 60 s');
   });
 
-  it('a max ended by the shoulders adds chest-to-wall holds on the conditioning day', () => {
+  it('a max ended by the shoulders adds chest-to-wall holds on Day 7, now a balance day [H01]', () => {
     const input = makeInput();
     const { days } = simulate(input, 1, (p) => (p.line === 'handstandMax' ? { ...perfect(p), endedBy: 'shoulders' } : 'perfect'));
     expect(at(days, 1, 7, 'chestToWall')).toBe('2 x 60 s');
@@ -253,10 +255,12 @@ describe('weekly handstand and the max (H1, [D29], [D30])', () => {
 });
 
 describe('easy HSPU follows the latest test [P03]', () => {
+  // Kept so plan 3 conditioning days replay [H01]; no current day prescribes it.
   it('3 x 40% of the week 8 AMRAP from week 9', () => {
     const { days } = simulate(makeInput(), 9, undefined, { amrapReps: 15 });
-    expect(at(days, 7, 7, 'hspuEasy')).toBe('3 x 4');
-    expect(at(days, 9, 7, 'hspuEasy')).toBe('3 x 6');
+    const easy = (t: Today) => describeTarget(LINES.hspuEasy.target(t.states.hspuEasy, {} as never)!);
+    expect(easy(days.get('7-1')!)).toBe('3 x 4');
+    expect(easy(days.get('9-1')!)).toBe('3 x 6');
   });
 });
 

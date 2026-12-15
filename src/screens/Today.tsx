@@ -24,12 +24,14 @@ export function Today({
   ctx,
   onStart,
   onExtra,
+  onHands,
   options,
   setOptions,
 }: {
   ctx: AppCtx;
   onStart: () => void;
   onExtra: () => void;
+  onHands: () => void;
   options: SessionOptions;
   setOptions: (o: SessionOptions) => void;
 }) {
@@ -134,6 +136,8 @@ export function Today({
     list = <SessionList ctx={ctx} options={options} setOptions={setOptions} />;
   }
 
+  const hands = <HandCard ctx={ctx} onStart={onHands} />;
+
   const sheet = (
     <>
       {checkIn !== null && <CheckInSheet ctx={ctx} weekSeq={checkIn} onClose={() => setCheckIn(null)} />}
@@ -158,6 +162,7 @@ export function Today({
         <div className="pc-grid today-grid">
           <div className="pc-col">
             {hero}
+            {hands}
             {gtg}
           </div>
           <div className="pc-col">{list ?? <NextUp ctx={ctx} />}</div>
@@ -175,6 +180,7 @@ export function Today({
       <WeekStrip ctx={ctx} />
       {alerts}
       {hero}
+      {hands}
       {list}
       {gtg}
       {sheet}
@@ -646,6 +652,58 @@ function CycleDone({ ctx }: { ctx: AppCtx }) {
         Start next cycle
       </button>
     </>
+  );
+}
+
+/**
+ * Hand training [H02]: every day, rest days too, next to the day's session and never instead of it.
+ * Before: what today holds and START. After: today's reps.
+ */
+function HandCard({ ctx, onStart }: { ctx: AppCtx; onStart: () => void }) {
+  const h = ctx.today.hands;
+  const done = h.done.at(-1);
+  const reps = (line: string) =>
+    done?.lines
+      .find((l) => l.line === line)
+      ?.sets.map((x) => x.reps ?? 0)
+      .join(', ') || '–';
+  return (
+    <section className="section">
+      <div className="section-head">
+        <h2>Hand training</h2>
+        <span className="small muted">{done ? 'Done today' : `~${h.minutes} min · every day`}</span>
+      </div>
+      <div className="card stack">
+        <ul className="hand-lines">
+          {h.prescription.lines.map((l) => (
+            <li key={l.line}>
+              <div className="row spread">
+                <strong>{l.name}</strong>
+                <span className="num small">{done ? `Today: ${reps(l.line)}` : `${l.amrapSets} sets to max`}</span>
+              </div>
+              <div className="small muted">
+                {done ? `Next: ${l.amrapSets} sets to max. ` : l.reps ? `Last time: ${l.reps.join(', ')}. ` : 'First time: find your max. '}
+                {l.note}.
+              </div>
+            </li>
+          ))}
+        </ul>
+        {done ? (
+          <div className="row" style={{ gap: 8 }}>
+            <Icon name="check" size={18} strokeWidth={2.6} />
+            <span className="small">Done for today. See you tomorrow morning.</span>
+          </div>
+        ) : (
+          <button className="btn btn-primary btn-block" onClick={onStart}>
+            Start hand training
+          </button>
+        )}
+        <div className="small muted">
+          Knuckles and fingers alternate. After every set the app asks how many you did and times the rest. It doesn't replace or
+          count as the day's session.
+        </div>
+      </div>
+    </section>
   );
 }
 

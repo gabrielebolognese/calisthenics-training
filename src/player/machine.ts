@@ -3,7 +3,7 @@
 import type { LocalDate } from '../engine/dates';
 import type { SessionPrescription } from '../engine/prescribe';
 import type { SessionOptions } from '../engine/rules';
-import type { Step, WorkStep } from '../engine/steps';
+import { restFor, type Step, type WorkStep } from '../engine/steps';
 import type { BarHeight, Effort, EndedBy, LineResult, SessionLog, SetResult } from '../engine/types';
 
 /** "Get in position" countdowns. */
@@ -118,7 +118,7 @@ export function startSession(a: {
     lastOfLine,
     index: 0,
     phase: { k: 'done' },
-    results: a.prescription.lines.map((l) => ({ line: l.line, status: 'skipped', sets: [] })),
+    results: a.prescription.lines.map((l): LineResult => ({ line: l.line, status: 'skipped', sets: [], ...(l.knees !== undefined ? { knees: l.knees } : {}) })),
     speed: a.speed ?? 1,
     options: a.options ?? {},
     finished: false,
@@ -129,7 +129,35 @@ export function startSession(a: {
 
 export const currentStep = (s: LiveSession): Step | undefined => s.steps[s.index];
 
-function enter(s: LiveSession, i: number, t0: number): LiveSession {
+/** A line stopped for pain (and not being redone): its remaining steps are passed over. */
+const stopped = (s: LiveSession, li: number) => s.results[li]?.status === 'pain' && !s.redo?.includes(li);
+
+/** Steps to pass over: a stopped line's sets, and a rest that only leads into one of them. */
+function passOver(s: LiveSession, i: number): boolean {
+  const st = s.steps[i]!;
+  if (isWork(st)) return stopped(s, st.lineIndex);
+  if (st.kind !== 'rest') return false;
+  for (let j = i + 1; j < s.steps.length; j++) {
+    const n = s.steps[j]!;
+    if (isWork(n)) return stopped(s, n.lineIndex);
+  }
+  return false;
+}
+
+/** The rest of step i in seconds: worked out from the reps just done when the step says so [H03]. */
+export function restSeconds(s: LiveSession, i: number): number {
+  const st = s.steps[i];
+  if (st?.kind !== 'rest') return 0;
+  if (!st.afterReps) return st.seconds;
+  const prev = s.steps[i - 1];
+  const reps = prev && isWork(prev) ? s.results[prev.lineIndex]?.sets.at(-1)?.reps : undefined;
+  return reps === undefined ? st.seconds : restFor(st.afterReps, reps);
+}
+
+function enter(s: LiveSession, i0: number, t0: number): LiveSession {
+  let i = i0;
+  // Lines can alternate set by set (hand training), so a line stopped for pain is skipped step by step.
+  while (i < s.steps.length && passOver(s, i)) i++;
   if (i >= s.steps.length) return { ...s, index: s.steps.length, phase: { k: 'done' }, finished: true };
   const st = s.steps[i]!;
   const at = (phase: Phase): LiveSession => ({ ...s, index: i, phase });
@@ -137,7 +165,7 @@ function enter(s: LiveSession, i: number, t0: number): LiveSession {
     case 'warmup':
       return at({ k: 'warmup', item: 0, endsAt: t0 + ms(s, st.items[0]!.seconds) });
     case 'rest':
-      return at({ k: 'rest', endsAt: t0 + ms(s, st.seconds) });
+      return at({ k: 'rest', endsAt: t0 + ms(s, restSeconds(s, i)) });
     case 'hold':
       return at({ k: 'ready', endsAt: t0 + ms(s, READY_HOLD) });
     case 'maxHold':
@@ -148,8 +176,11 @@ function enter(s: LiveSession, i: number, t0: number): LiveSession {
       return at({ k: 'reps' });
     case 'totalReps':
       return at({ k: 'total', sets: [], value: Math.max(1, Math.round(st.total / (st.lastSetsUsed ?? 8))) });
-    case 'amrap':
-      return at({ k: 'count', value: 0 });
+    case 'amrap': {
+      // Prefilled with last time's reps for this set, else this line's last set today [H02].
+      const today = s.results[st.lineIndex]?.sets.at(-1)?.reps;
+      return at({ k: 'count', value: st.start ?? today ?? 0 });
+    }
     case 'practice':
       return at({ k: 'practice', startedAt: t0, endsAt: t0 + ms(s, st.minutes * 60) });
     case 'attempts':
@@ -157,7 +188,13 @@ function enter(s: LiveSession, i: number, t0: number): LiveSession {
   }
 }
 
-const fresh = (r: LineResult): LineResult => ({ line: r.line, status: 'skipped', sets: [], ...(r.variant ? { variant: r.variant } : {}) });
+const fresh = (r: LineResult): LineResult => ({
+  line: r.line,
+  status: 'skipped',
+  sets: [],
+  ...(r.variant ? { variant: r.variant } : {}),
+  ...(r.knees !== undefined ? { knees: r.knees } : {}),
+});
 
 export const hasData = (r: LineResult) => r.status !== 'skipped' || r.sets.length > 0 || (r.attempts?.length ?? 0) > 0;
 
@@ -355,7 +392,8 @@ export function reduce(s0: LiveSession, a: Action, now: number): LiveSession {
     case 'pain': {
       const li = currentLine(s);
       if (li === undefined) return s;
-      return enter(withLine(s, li, (r) => ({ ...r, status: 'pain' })), s.lastOfLine[li]! + 1, now);
+      // The line's remaining steps are passed over from here (see passOver).
+      return enter(withLine(s, li, (r) => ({ ...r, status: 'pain' })), s.index + 1, now);
     }
 
     case 'skipWarmup':
@@ -410,7 +448,7 @@ export function reduce(s0: LiveSession, a: Action, now: number): LiveSession {
         return { ...logged, phase: { k: 'totalRest', sets, value, endsAt: now + ms(s, st.restBetween) } };
       }
       if (p.k === 'count' && st.kind === 'amrap') {
-        return finishWork(record(s, st.lineIndex, { set: 0, reps: p.value, side: st.side, clean: true }), now);
+        return finishWork(record(s, st.lineIndex, { set: st.set ?? 0, reps: p.value, side: st.side, clean: true }), now);
       }
       return s;
     }

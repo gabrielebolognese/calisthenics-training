@@ -77,6 +77,13 @@ Optional safety check: after a reinstall, paste the token and tap Find my backup
 - [ ] Log a set or two, then ⋯ → "Back to <previous exercise>" → tap again: that exercise starts from set 1. Finish it: in Logs the session shows its sets once, not twice.
 - [ ] ⋯ → "Start the session over" → tap again: back to the warm-up. Then "Finish early and save" right away: Logs still has the sets you had logged.
 
+## Hand training and the second balance day (H01–H04)
+
+- [ ] Today shows a "Hand training" card under the day's session, every day (also after skipping or finishing the session).
+- [ ] Start hand training: knuckles set 1, then fingers set 1, and so on. After each set, set the number with − / + and tap SAVE; the rest that follows is longer after more reps.
+- [ ] After the last set: the summary shows both exercises and the next step. Today's card says "Done today", and the day's session is still there to do.
+- [ ] The week strip and the PC week show Day 7 as Push balance.
+
 ## Updates
 
 - [ ] After I push a change: open the app, wait a few seconds, close and reopen it. The new version loads. It never reloads in the middle of a session.

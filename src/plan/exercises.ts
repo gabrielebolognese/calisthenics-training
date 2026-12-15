@@ -13,6 +13,8 @@ export const STANDARDS: Record<StandardKey, string> = {
   planche:
     'Straight arms, shoulders protracted, hips at shoulder height. Adv tuck counts only with a flat back.',
   oahs: 'Support arm straight and stacked over the hand. The clock stops when the free hand touches (or presses harder than shown), at a step or a broken line.',
+  hands:
+    'Body straight from the knees (or the feet) to the shoulders, chest down to a fist above the floor, full lockout. Stop the set at the first rep that hurts a finger or a knuckle.',
   tempo: 'Controlled, about 2 s down. Negatives: 3 to 5 s down. Stop at the RIR shown.',
 };
 
@@ -59,6 +61,8 @@ export const EXERCISES: Record<ExerciseId, Exercise> = {
   russianTwist: ex({ id: 'russianTwist', name: 'Weighted Russian twist', type: 'perSideReps', cue: 'Feet off the floor, rotate from the ribs, touch the weight down each side', standard: 'tempo', weighted: true }),
   weightedVup: ex({ id: 'weightedVup', name: 'Weighted V-up', type: 'reps', cue: 'Dumbbell or plate in the hands, touch it to the shins, 2 s down', standard: 'tempo', weighted: true }),
   hollowHold: ex({ id: 'hollowHold', name: 'Hollow body hold', type: 'hold', cue: 'Lower back pressed into the floor, arms by the ears', standard: 'tempo' }),
+  knucklePushup: ex({ id: 'knucklePushup', name: 'Knuckle push-up', type: 'reps', cue: 'On the first two knuckles of each fist, wrists straight. A mat or a folded towel under the hands', standard: 'hands' }),
+  fingerPushup: ex({ id: 'fingerPushup', name: 'Fingertip push-up', type: 'reps', cue: 'On the fingertips, fingers spread and slightly bent. They never collapse flat', standard: 'hands' }),
 
   highPull: ex({ id: 'highPull', name: 'Explosive high pull-ups', type: 'reps', cue: 'Pull the bar to lower chest or higher, done fresh', standard: 'tempo' }),
   weightedMu: ex({ id: 'weightedMu', name: 'Weighted muscle-up', type: 'reps', cue: 'Dip belt or backpack', standard: 'muscleUp', weighted: true }),
