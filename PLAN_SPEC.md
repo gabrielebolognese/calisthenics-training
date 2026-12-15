@@ -15,7 +15,7 @@ The PDF was the source of truth for training content until 2026-11-24, when you 
 
 ## 0. Current plan: one-arm handstand and planche (plan 4, since 2026-12-15) [Q01–Q15] [H01–H08]
 
-Since 2026-12-15 Day 7 is a second Push balance day instead of Push conditioning [H01], and hand training runs every day on top of the week, 3 to 5 short rounds since 2026-12-16 (§0.6) [H02] [H05]. Skipping a session and training more than one session a day: §3.4, Q16–Q17. Pausing, going back one exercise and starting a session over: DECISIONS R01–R03.
+The Taekwondo tab (since 2026-12-16) has its own plan: `taekwondo/training-plan.md` and `taekwondo/gtg-plan.md` (T01–T07); nothing in this file applies to it. Since 2026-12-15 Day 7 is a second Push balance day instead of Push conditioning [H01], and hand training runs every day on top of the week, 3 to 5 short rounds since 2026-12-16 (§0.6) [H02] [H05]. Skipping a session and training more than one session a day: §3.4, Q16–Q17. Pausing, going back one exercise and starting a session over: DECISIONS R01–R03.
 
 Four push days with their own focus (strength, balance, planche, balance again) alternate with three abs days. This section is the plan the app runs. The push-only plan it replaced is kept in Appendix A: sessions logged before 2026-12-05 replay through it [Q12]. The sections after this one are the original PDF extraction: their rules still apply to every line that is still here (handstand, planche, 90°, archer, HSPU, dips, pseudo planche, L-sit, deloads, tests, recovery), and where they conflict with this section, this section wins. Sections marked **(v1)** are replaced.
 

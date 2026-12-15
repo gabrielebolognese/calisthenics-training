@@ -1,5 +1,6 @@
 // Snapshots of all data: the JSON export file and the cloud backup are the same thing (brief §10 Settings, A15).
 import type { CheckIn, SessionLog } from '../engine/types';
+import { importTkd, tkdSnapshot, type TkdEventRow, type TkdKvRow } from '../tkd/db';
 import { db, DB_VERSION, type EventRow, type GtgRow, type KvRow } from './schema';
 
 const FORMAT = 'calisthenics-backup';
@@ -14,6 +15,14 @@ export interface Snapshot {
   checkins: CheckIn[];
   events: EventRow[];
   gtg: GtgRow[];
+  /** The Taekwondo tab's data (its own database), since version 6 [T03]. Older backups have none. */
+  tkd?: TkdPart;
+}
+
+export interface TkdPart {
+  sessions: SessionLog[];
+  events: TkdEventRow[];
+  kv: TkdKvRow[];
 }
 
 /** Everything except the live session and the cloud token. */
@@ -21,11 +30,12 @@ export async function makeSnapshot(): Promise<Snapshot> {
   const [kv, sessions, checkins, events, gtg] = await db.transaction('r', [db.kv, db.sessions, db.checkins, db.events, db.gtg], () =>
     Promise.all([db.kv.toArray(), db.sessions.toArray(), db.checkins.toArray(), db.events.toArray(), db.gtg.toArray()]),
   );
-  return { format: FORMAT, schemaVersion: DB_VERSION, exportedAt: new Date().toISOString(), kv, sessions, checkins, events, gtg };
+  return { format: FORMAT, schemaVersion: DB_VERSION, exportedAt: new Date().toISOString(), kv, sessions, checkins, events, gtg, tkd: await tkdSnapshot() };
 }
 
 /** The part of a snapshot that changes with your data (no timestamp), for "anything new to back up?". */
-export const snapshotData = (s: Snapshot): string => JSON.stringify([s.kv, s.sessions, s.checkins, s.events, s.gtg]);
+export const snapshotData = (s: Snapshot): string =>
+  JSON.stringify(s.tkd ? [s.kv, s.sessions, s.checkins, s.events, s.gtg, s.tkd] : [s.kv, s.sessions, s.checkins, s.events, s.gtg]);
 
 export async function exportJson(): Promise<string> {
   return JSON.stringify(await makeSnapshot(), null, 1);
@@ -58,8 +68,12 @@ export function checkSnapshot(value: unknown): Snapshot {
     checkins: data.checkins ?? [],
     events: data.events ?? [],
     gtg: data.gtg ?? [],
+    ...(isTkdPart(data.tkd) ? { tkd: data.tkd } : {}),
   };
 }
+
+const isTkdPart = (t: unknown): t is TkdPart =>
+  !!t && typeof t === 'object' && ['sessions', 'events', 'kv'].every((k) => Array.isArray((t as Record<string, unknown>)[k]));
 
 /** Replaces all data with the snapshot. The cloud token and status stay. */
 export async function importSnapshot(s: Snapshot): Promise<void> {
@@ -71,6 +85,8 @@ export async function importSnapshot(s: Snapshot): Promise<void> {
     await db.events.bulkPut(s.events);
     await db.gtg.bulkPut(s.gtg);
   });
+  // A backup from before the Taekwondo tab leaves its data as it is.
+  if (s.tkd) await importTkd(s.tkd);
 }
 
 export const importJson = (text: string): Promise<void> => importSnapshot(parseSnapshot(text));

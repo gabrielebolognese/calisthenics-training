@@ -15,6 +15,7 @@ export const STANDARDS: Record<StandardKey, string> = {
   oahs: 'Support arm straight and stacked over the hand. The clock stops when the free hand touches (or presses harder than shown), at a step or a broken line.',
   hands:
     'Body straight from the knees (or the feet) to the shoulders, chest down to a fist above the floor, full lockout. Stop the set at the first rep that hurts a finger or a knuckle.',
+  tkd: 'Every rep at full quality: max height, flight time or rotation. Stop rule: 3 reps in a row under 90% of your session best and that exercise is done for the day.',
   tempo: 'Controlled, about 2 s down. Negatives: 3 to 5 s down. Stop at the RIR shown.',
 };
 

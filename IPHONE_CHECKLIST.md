@@ -84,6 +84,15 @@ Optional safety check: after a reinstall, paste the token and tap Find my backup
 - [ ] Back on Today the first box is ticked with the time; the second shows a clock. Tap it: a warning about the 2 h gap. Tap again: the round starts anyway.
 - [ ] The day's session is still there to do, and the week strip and the PC week show Day 7 as Push balance.
 
+## Taekwondo tab (T01–T07)
+
+- [ ] Two big tabs at the top: Calisthenics and Taekwondo. Calisthenics looks and works as before.
+- [ ] Taekwondo → Today: Month 1 · Week 1 · Day 1, Power A, START, the GTG boxes and the month 1 target.
+- [ ] START: warm-up, then rep sets with DONE, rests timed; ⋯ has Pause, "Finish this exercise (stop rule)", Back and Start over.
+- [ ] On a ball exercise: after the last set the app asks the ball height and how many of 10 touched it.
+- [ ] Tap the first GTG box: the set runs in the player; the box is ticked with the time.
+- [ ] Close and reopen the app: it opens on the tab you used last.
+
 ## Updates
 
 - [ ] After I push a change: open the app, wait a few seconds, close and reopen it. The new version loads. It never reloads in the middle of a session.

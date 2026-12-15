@@ -55,6 +55,7 @@ export function Player({
   needsGesture,
   onFinish,
   pc = false,
+  save = saveLive,
 }: {
   initial: LiveSession;
   settings: AppSettings;
@@ -63,6 +64,8 @@ export function Player({
   onFinish: (log: SessionLog) => void;
   /** PC view: session outline beside the timer, keyboard hints on the buttons [P12]. */
   pc?: boolean;
+  /** Where the session in progress is saved: calisthenics by default, taekwondo has its own [T03]. */
+  save?: (s: LiveSession) => Promise<unknown>;
 }) {
   const [s, setS] = useState(initial);
   const [menu, setMenu] = useState(false);
@@ -140,7 +143,7 @@ export function Player({
 
   // Persist every change, cue every transition, hand over when finished.
   useEffect(() => {
-    if (!s.finished && (s !== initial || !needsGesture)) void saveLive(s);
+    if (!s.finished && (s !== initial || !needsGesture)) void save(s);
     play(transitionCue(prev.current, s));
     prev.current = s;
     if (s.finished && !finished.current) {
@@ -172,6 +175,8 @@ export function Player({
   const work = st.kind !== 'rest' && st.kind !== 'warmup' ? st : null;
   const li = currentLine(s);
   const lineName = li !== undefined ? s.prescription.lines[li]?.name : undefined;
+  // Taekwondo's stop rule: any exercise can be ended for the day from the menu [T05].
+  const stopRule = li !== undefined && s.steps.some((x) => (x.kind === 'reps' || x.kind === 'attempts') && x.lineIndex === li && x.stopRule);
 
   const title = st.kind === 'warmup' ? 'Warm-up' : st.kind === 'rest' ? (st.reason === 'switch' ? 'Switch' : 'Rest') : st.name;
   const sub = subtitle(st, p, s, at);
@@ -258,9 +263,9 @@ export function Player({
               Skip warm-up
             </button>
           )}
-          {!paused && lineName && (p.k === 'total' || p.k === 'totalRest' || p.k === 'attempt' || p.k === 'attemptRest' || p.k === 'practice') && (
+          {!paused && lineName && (stopRule || p.k === 'total' || p.k === 'totalRest' || p.k === 'attempt' || p.k === 'attemptRest' || p.k === 'practice') && (
             <button className="btn" onClick={() => (dispatch({ type: 'endLine' }), setMenu(false))}>
-              Finish this exercise
+              {stopRule ? 'Finish this exercise (stop rule)' : 'Finish this exercise'}
             </button>
           )}
           <RedoButtons s={s} dispatch={dispatch} onDone={() => setMenu(false)} />
@@ -433,7 +438,7 @@ function Main({ s, st, now, left, dispatch }: MainProps): ReactNode {
     case 'hold':
       return (
         <>
-          <div className="kicker">Hold</div>
+          <div className="kicker">{st.kind === 'hold' && st.phase ? st.phase : 'Hold'}</div>
           {st.kind === 'hold' && st.sideLabel && <div className="side">{st.sideLabel}</div>}
           <div className="huge">{secs}</div>
           <div className="next">Tap anywhere if you break early</div>
@@ -454,7 +459,7 @@ function Main({ s, st, now, left, dispatch }: MainProps): ReactNode {
         <>
           {st.load ? <div className="big">+{st.load} kg</div> : null}
           <div className="huge">{st.reps}</div>
-          <div className="kicker">{st.perSide ? 'per side' : st.reps === 1 ? 'rep' : 'reps'}</div>
+          <div className="kicker">{st.unit ?? (st.perSide ? 'per side' : st.reps === 1 ? 'rep' : 'reps')}</div>
           {st.rir && <div className="muted">RIR {st.rir}</div>}
         </>
       );
@@ -478,6 +483,7 @@ function Main({ s, st, now, left, dispatch }: MainProps): ReactNode {
       return (
         <>
           <div className="kicker">Round {emomRound(s, now) + 1} of {st.rounds}</div>
+          {st.cues?.length ? <div className="big">{st.cues[emomRound(s, now) % st.cues.length]}</div> : null}
           <div className="huge">{st.reps}</div>
           <div className="kicker">{st.reps === 1 ? 'rep' : 'reps'}</div>
           <div className="big num">{clock(left ?? 0)}</div>
@@ -507,10 +513,27 @@ function Main({ s, st, now, left, dispatch }: MainProps): ReactNode {
     case 'count':
       return (
         <>
-          <div className="kicker">Max reps{st.kind === 'amrap' && st.sideLabel ? ` · ${st.sideLabel}` : ''}</div>
-          <div className="next">{st.kind === 'amrap' && st.sets ? 'Do the set to max, then enter how many' : 'Clean reps only'}</div>
-          <div style={{ width: '100%', maxWidth: 360 }}>
-            <Stepper value={p.value} onChange={(v) => dispatch({ type: 'count', value: v })} />
+          <div className="kicker">
+            {st.kind === 'amrap' && st.unit ? 'Your best' : 'Max reps'}
+            {st.kind === 'amrap' && st.sideLabel ? ` · ${st.sideLabel}` : ''}
+          </div>
+          <div className="next">
+            {st.kind === 'amrap' && st.unit ? `In ${st.unit}` : st.kind === 'amrap' && st.sets ? 'Do the set to max, then enter how many' : 'Clean reps only'}
+          </div>
+          <div style={{ width: '100%', maxWidth: 360, position: 'relative', zIndex: 2 }} className="stack">
+            <Stepper value={p.value} unit={st.kind === 'amrap' ? st.unit : undefined} onChange={(v) => dispatch({ type: 'count', value: v })} />
+            {st.kind === 'amrap' && st.unit && (
+              <input
+                className="num-input"
+                inputMode="numeric"
+                aria-label={`Type it in ${st.unit}`}
+                placeholder={`or type it (${st.unit})`}
+                onChange={(e) => {
+                  const v = Number(e.target.value.replace(',', '.'));
+                  if (Number.isFinite(v)) dispatch({ type: 'count', value: v });
+                }}
+              />
+            )}
           </div>
         </>
       );
@@ -530,14 +553,40 @@ function Main({ s, st, now, left, dispatch }: MainProps): ReactNode {
             Attempt {p.i + 1} of {st.count}
           </div>
           {st.alternate && <div className="side">{attemptSide(p.i) === 'L' ? 'LEFT ARM' : 'RIGHT ARM'}</div>}
+          {st.labels?.[p.i] && <div className="side">{st.labels[p.i]!.toUpperCase()}</div>}
           {p.k === 'attemptRest' ? <div className="huge">{clock(left ?? 0)}</div> : <div className="big">{st.question}</div>}
         </>
       );
     case 'ask':
-      return <Ask q={p.queue[0]!} dispatch={dispatch} />;
+      return p.queue[0] === 'ball' ? <BallAsk s={s} st={st} dispatch={dispatch} /> : <Ask q={p.queue[0]!} dispatch={dispatch} />;
     default:
       return null;
   }
+}
+
+/**
+ * Taekwondo ball exercises [T04]: the ball height used today (prefilled with the plan's height) and how
+ * many of 10 touched it. 8 or more raises the ball 5 cm next time, under 5 lowers it 5 cm.
+ */
+function BallAsk({ s, st, dispatch }: { s: LiveSession; st: Step; dispatch: (a: Action) => void }) {
+  const ask = st.kind === 'reps' || st.kind === 'attempts' ? st.askBall : undefined;
+  const r = st.kind !== 'rest' && st.kind !== 'warmup' ? s.results[st.lineIndex] : undefined;
+  const tries = r?.attempts ?? [];
+  const [cm, setCm] = useState(ask?.cm ?? 100);
+  const [touched, setTouched] = useState(tries.length ? Math.round((tries.filter(Boolean).length / tries.length) * 10) : 8);
+  return (
+    <div className="stack" style={{ width: '100%', maxWidth: 420, position: 'relative', zIndex: 2 }}>
+      <div className="big">The ball</div>
+      <div className="kicker">Height today</div>
+      <Stepper value={cm} min={0} max={300} step={5} unit="cm" onChange={setCm} />
+      <div className="kicker">Touched it, out of 10</div>
+      <Stepper value={touched} min={0} max={10} onChange={setTouched} />
+      <div className="next">8 or more: up 5 cm next time. Under 5: down 5 cm.</div>
+      <button className="btn btn-primary btn-block btn-big" onClick={() => dispatch({ type: 'answer', q: 'ball', value: { cm, touched } })}>
+        SAVE
+      </button>
+    </div>
+  );
 }
 
 function Ask({ q, dispatch }: { q: 'effort' | 'barHeight' | 'endedBy'; dispatch: (a: Action) => void }) {

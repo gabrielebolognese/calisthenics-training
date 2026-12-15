@@ -5,6 +5,7 @@ const sameOrList = (xs: number[], unit = '') =>
 
 /** Short text for a prescription: "4 x 35 s", "+5 kg 4 x 2", "3, 3, 2, 2 per side", "EMOM 6 x 1". */
 export function describeTarget(t: Target): string {
+  if (t.display) return t.display;
   switch (t.kind) {
     case 'reps': {
       const load = t.load ? `+${t.load} kg ` : '';

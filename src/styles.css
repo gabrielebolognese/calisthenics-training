@@ -543,6 +543,54 @@ textarea:focus {
   margin: 6px 0 0;
 }
 
+/* Calisthenics / Taekwondo, above every screen but the player [T01]. */
+.program-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 10px) calc(var(--pad) + var(--safe-right)) 0 calc(var(--pad) + var(--safe-left));
+}
+
+.program-tabs button {
+  min-height: 52px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.program-tabs button.on {
+  background: var(--text);
+  border-color: transparent;
+  color: #000;
+}
+
+/* The tabs already clear the notch: the screen below them starts closer. */
+.program-tabs + .view > .screen {
+  padding-top: 6px;
+}
+
+/* Taekwondo GTG: 8 slots, two rows of four. */
+.hand-boxes.tkd-boxes {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.num-input {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 20px;
+  text-align: center;
+}
+
 .hand-boxes {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

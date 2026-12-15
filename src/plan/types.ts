@@ -11,6 +11,8 @@ export type StandardKey =
   | 'planche'
   | 'oahs'
   | 'hands'
+  // Taekwondo: the plan's stop rule and quality standard [T05]
+  | 'tkd'
   | 'tempo';
 
 export type ExerciseId =
@@ -48,6 +50,8 @@ export type ExerciseId =
   | 'hollowHold'
   | 'knucklePushup'
   | 'fingerPushup'
+  // Taekwondo exercises (src/tkd): named from the plan, never in the calisthenics tables [T02]
+  | `tkd.${string}`
   // Plan v1 only (pull days, flag, old abs). Kept so old logs still show names and totals.
   | 'highPull'
   | 'weightedMu'
@@ -82,6 +86,9 @@ export interface Exercise {
   /** How a rep that misses the standard is logged (PDF rep standards). */
   notCleanLabel?: string;
 }
+
+/** A taekwondo line or exercise id (src/tkd): both unions accept it [T02]. */
+export type TkdId = `tkd.${string}`;
 
 export type GoalId = 'hspu' | 'pushup90' | 'archer' | 'handstand' | 'oahs' | 'planche' | 'abs';
 
@@ -139,6 +146,8 @@ export type LineId =
   // Hand training, every day outside the week [H02]
   | 'knucklePushup'
   | 'fingerPushup'
+  // Taekwondo lines (src/tkd): run by the same player, kept in their own database [T02]
+  | `tkd.${string}`
   // Tests
   | 'testHandstand'
   | 'test90'

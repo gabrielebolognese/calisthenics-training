@@ -406,7 +406,7 @@ function SessionDetail({ ctx, session, onBack }: { ctx: AppCtx; session: Session
   );
 }
 
-function EditSet({ set, onSave, onClose }: { set: SetResult; onSave: (s: SetResult) => void; onClose: () => void }) {
+export function EditSet({ set, onSave, onClose }: { set: SetResult; onSave: (s: SetResult) => void; onClose: () => void }) {
   const seconds = set.seconds !== undefined;
   const [value, setValue] = useState(seconds ? set.seconds! : (set.reps ?? 0));
   const [clean, setClean] = useState(set.clean);

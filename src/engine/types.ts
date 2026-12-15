@@ -78,6 +78,8 @@ export interface LineResult {
   variant?: 'oneLeg' | 'advTuck';
   /** Hand training: done on the knees (false: full push-ups) [H02]. */
   knees?: boolean;
+  /** Taekwondo ball exercises: the ball height used and how many of 10 touched it [T04]. */
+  ball?: { cm: number; touched: number };
 }
 
 export interface SessionLog {
@@ -191,6 +193,8 @@ export interface Target {
   amrapSets?: number;
   /** Hand training: on the knees [H02]. */
   knees?: boolean;
+  /** Taekwondo: the plan's own wording, shown instead of the generated text [T02]. */
+  display?: string;
 }
 
 export interface LinePrescription extends Target {

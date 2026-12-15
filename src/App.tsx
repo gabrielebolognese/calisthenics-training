@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DAY_MS, newId, useClock, useDev, type AppCtx, type Dev } from './app/context';
 import { useView } from './app/view';
 import { cloud, startAutoBackup } from './cloud';
@@ -22,13 +22,19 @@ import { SettingsScreen } from './screens/Settings';
 import { Stats } from './screens/Stats';
 import { Summary } from './screens/Summary';
 import { Today } from './screens/Today';
+import { ProgramTabs, useProgram } from './ui/ProgramTabs';
 import { Sidebar } from './ui/Sidebar';
 import { TabBar, type Tab } from './ui/TabBar';
+
+// The Taekwondo tab is its own chunk (its plan is ~0.5 MB): Calisthenics starts as fast as before [T01].
+const TkdShell = lazy(() => import('./tkd/ui/TkdApp').then((m) => ({ default: m.TkdShell })));
 
 export function App() {
   const [data, setData] = useState<AppData | null>(null);
   const dev = useDev();
   const view = useView();
+  // Two big tabs at the top: Calisthenics as it was, and Taekwondo on the same player and engine [T01].
+  const [program, setProgram] = useProgram();
   const refresh = useCallback(async () => setData(await loadAll()), []);
 
   useEffect(() => {
@@ -55,7 +61,15 @@ export function App() {
       />
     );
   }
-  return <Shell data={data as AppCtx['data']} refresh={refresh} dev={dev} view={view} />;
+  const top = <ProgramTabs program={program} onChange={setProgram} />;
+  if (program === 'tkd') {
+    return (
+      <Suspense fallback={null}>
+        <TkdShell settings={data.settings} dev={dev} view={view} top={top} />
+      </Suspense>
+    );
+  }
+  return <Shell data={data as AppCtx['data']} refresh={refresh} dev={dev} view={view} top={top} />;
 }
 
 function Shell({
@@ -63,11 +77,14 @@ function Shell({
   refresh,
   dev,
   view,
+  top,
 }: {
   data: AppCtx['data'];
   refresh: () => Promise<void>;
   dev: Dev;
   view: ReturnType<typeof useView>;
+  /** The Calisthenics / Taekwondo tabs, above every screen but the player [T01]. */
+  top?: ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>('today');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -213,13 +230,17 @@ function Shell({
           }}
           onSettings={() => setSettingsOpen(true)}
         />
-        <main className="pc-main">{content}</main>
+        <main className="pc-main">
+          {top}
+          {content}
+        </main>
       </div>
     );
   }
 
   return (
     <>
+      {top}
       {content}
       <TabBar
         tab={settingsOpen ? null : tab}

@@ -14,7 +14,7 @@ export const ADD_REST = 15;
 /** An expiry older than this happened while the app was away: the next phase starts now, not back then. */
 const LATE_MS = 2000;
 
-export type Question = 'barHeight' | 'endedBy' | 'effort';
+export type Question = 'barHeight' | 'endedBy' | 'effort' | 'ball';
 
 export type Phase =
   | { k: 'warmup'; item: number; endsAt: number }
@@ -79,6 +79,7 @@ export type Action =
   | { type: 'answer'; q: 'effort'; value: Effort }
   | { type: 'answer'; q: 'barHeight'; value: BarHeight }
   | { type: 'answer'; q: 'endedBy'; value: EndedBy }
+  | { type: 'answer'; q: 'ball'; value: { cm: number; touched: number } }
   | { type: 'attempt'; ok: boolean }
   | { type: 'endLine' }
   | { type: 'pain' }
@@ -167,6 +168,8 @@ function enter(s: LiveSession, i0: number, t0: number): LiveSession {
     case 'rest':
       return at({ k: 'rest', endsAt: t0 + ms(s, restSeconds(s, i)) });
     case 'hold':
+      // A chained phase (taekwondo PNF) starts at once: no get-ready between phases [T02].
+      if (st.chain) return at({ k: 'hold', startedAt: t0, endsAt: t0 + ms(s, st.seconds) });
       return at({ k: 'ready', endsAt: t0 + ms(s, READY_HOLD) });
     case 'maxHold':
       return at({ k: 'ready', endsAt: t0 + ms(s, READY_STOPWATCH) });
@@ -254,6 +257,7 @@ function questionsFor(st: WorkStep): Question[] {
   if (st.kind === 'reps' && st.askBarHeight) q.push('barHeight');
   if (st.kind === 'maxHold' && st.askEndedBy) q.push('endedBy');
   if ((st.kind === 'reps' || st.kind === 'emom' || st.kind === 'totalReps' || st.kind === 'hold') && st.askEffort) q.push('effort');
+  if ((st.kind === 'reps' || st.kind === 'attempts') && st.askBall) q.push('ball');
   return q;
 }
 

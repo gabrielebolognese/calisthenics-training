@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "tkd:parse": "node --experimental-strip-types scripts/tkd-parse-plan.ts",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -30,6 +30,9 @@ export type WorkStep =
       sideLabel?: string;
       /** Last hold of a calibrating line: asks Easy/Right/Hard [Q10]. */
       askEffort: boolean;
+      /** Taekwondo PNF: a phase that starts as the one before ends, no get-ready, and its label [T02]. */
+      chain?: boolean;
+      phase?: string;
     })
   | (StepBase & {
       kind: 'reps';
@@ -44,6 +47,10 @@ export type WorkStep =
       askBarHeight: boolean;
       endOnNotClean: boolean;
       notCleanLabel?: string;
+      /** Taekwondo: what the number counts ("per kick, per side"), the stop rule, the ball question [T02] [T04]. */
+      unit?: string;
+      stopRule?: boolean;
+      askBall?: { cm?: number };
     })
   | (StepBase & {
       kind: 'emom';
@@ -54,6 +61,8 @@ export type WorkStep =
       askEffort: boolean;
       endOnNotClean: boolean;
       notCleanLabel?: string;
+      /** Taekwondo: one cue per minute, cycled ("540", "720") [T02]. */
+      cues?: string[];
     })
   | (StepBase & {
       kind: 'totalReps';
@@ -76,6 +85,8 @@ export type WorkStep =
       start?: number;
       /** Hand training: which round of the day ("Round 2 of 3") [H05]. */
       label?: string;
+      /** Taekwondo tests: what the number is in ("cm") [T02]. */
+      unit?: string;
     })
   | (StepBase & { kind: 'practice'; minutes: number })
   | (StepBase & {
@@ -85,6 +96,10 @@ export type WorkStep =
       /** Attempts alternate left and right arm, starting left. */
       alternate: boolean;
       question: string;
+      /** Taekwondo moving ball: the kick of each attempt, in a shuffled order [T02]. */
+      labels?: string[];
+      stopRule?: boolean;
+      askBall?: { cm?: number };
     });
 
 export type Step =
@@ -238,7 +253,7 @@ export function stepLabel(s: Step): string {
     case 'hold':
       return `${s.name} · set ${s.set + 1} of ${s.sets} · ${s.seconds} s${s.sideLabel ? ` · ${s.sideLabel.toLowerCase()}` : ''}`;
     case 'reps':
-      return `${s.name} · set ${s.set + 1} of ${s.sets} · ${s.load ? `+${s.load} kg ` : ''}${s.reps}${s.perSide ? ' per side' : ' reps'}`;
+      return `${s.name} · set ${s.set + 1} of ${s.sets} · ${s.load ? `+${s.load} kg ` : ''}${s.reps}${s.unit ? ` ${s.unit}` : s.perSide ? ' per side' : ' reps'}`;
     case 'emom':
       return `${s.name} · ${s.rounds} x ${s.reps}, every ${s.intervalSec} s`;
     case 'totalReps':
