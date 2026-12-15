@@ -77,12 +77,12 @@ Optional safety check: after a reinstall, paste the token and tap Find my backup
 - [ ] Log a set or two, then ⋯ → "Back to <previous exercise>" → tap again: that exercise starts from set 1. Finish it: in Logs the session shows its sets once, not twice.
 - [ ] ⋯ → "Start the session over" → tap again: back to the warm-up. Then "Finish early and save" right away: Logs still has the sets you had logged.
 
-## Hand training and the second balance day (H01–H04)
+## Hand training rounds and the second balance day (H01–H08)
 
-- [ ] Today shows a "Hand training" card under the day's session, every day (also after skipping or finishing the session).
-- [ ] Start hand training: knuckles set 1, then fingers set 1, and so on. After each set, set the number with − / + and tap SAVE; the rest that follows is longer after more reps.
-- [ ] After the last set: the summary shows both exercises and the next step. Today's card says "Done today", and the day's session is still there to do.
-- [ ] The week strip and the PC week show Day 7 as Push balance.
+- [ ] Today shows a "Hand training" card under the day's session, every day, with 5 boxes: 3 "goal", 2 "extra".
+- [ ] Tap the first box: knuckle set (enter the reps, SAVE), a timed rest, finger set (enter the reps, SAVE). The summary says "Round 1 of 3 done" and when the next round is due.
+- [ ] Back on Today the first box is ticked with the time; the second shows a clock. Tap it: a warning about the 2 h gap. Tap again: the round starts anyway.
+- [ ] The day's session is still there to do, and the week strip and the PC week show Day 7 as Push balance.
 
 ## Updates
 

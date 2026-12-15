@@ -543,6 +543,64 @@ textarea:focus {
   margin: 6px 0 0;
 }
 
+.hand-boxes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.hand-box {
+  min-height: 64px;
+  border-radius: 16px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text-3);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  padding: 6px 0;
+  font-weight: 700;
+}
+
+.hand-box.is-extra {
+  border-style: dashed;
+  border-color: var(--line);
+}
+
+.hand-box.is-next {
+  border-color: var(--go);
+  color: var(--go);
+}
+
+.hand-box.is-next.is-wait {
+  border-color: var(--text-3);
+  color: var(--text-2);
+}
+
+.hand-box.is-done {
+  border-color: transparent;
+  border-style: solid;
+  background: linear-gradient(180deg, #43e070, #22b04f);
+  color: var(--go-ink);
+}
+
+.hand-box:disabled {
+  opacity: 1;
+}
+
+.hand-box-mark {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.hand-box-sub {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
 .hand-lines {
   list-style: none;
   margin: 0;

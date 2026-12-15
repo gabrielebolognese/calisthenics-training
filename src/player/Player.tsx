@@ -385,7 +385,9 @@ function subtitle(st: Step, p: LiveSession['phase'], s: LiveSession, now: number
     return `Attempt ${p.i + 1} of ${st.count}${st.alternate ? ` · ${attemptSide(p.i) === 'L' ? 'left' : 'right'} arm` : ''}`;
   }
   if (st.kind === 'maxHold' && st.sets > 1) return `Try ${st.set + 1} of ${st.sets}`;
-  if (st.kind === 'amrap' && st.sets && st.sets > 1) return `Set ${st.set! + 1} of ${st.sets}`;
+  if (st.kind === 'amrap' && (st.label || (st.sets && st.sets > 1))) {
+    return [st.label, st.sets && st.sets > 1 ? `Set ${st.set! + 1} of ${st.sets}` : null].filter(Boolean).join(' · ');
+  }
   return null;
 }
 

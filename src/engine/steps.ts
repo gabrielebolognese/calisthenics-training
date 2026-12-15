@@ -74,6 +74,8 @@ export type WorkStep =
       set?: number;
       sets?: number;
       start?: number;
+      /** Hand training: which round of the day ("Round 2 of 3") [H05]. */
+      label?: string;
     })
   | (StepBase & { kind: 'practice'; minutes: number })
   | (StepBase & {

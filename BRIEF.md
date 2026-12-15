@@ -1,6 +1,6 @@
 # Build my calisthenics training app (personal PWA for iPhone)
 
-> Since 2026-11-24 the app is made mainly for the PC, with the phone layout kept (`DECISIONS.md` P12). Since 2026-12-05 the plan is one-arm handstand and planche focused: four push days and three abs days a week, no pull, no bar (`DECISIONS.md` Q01–Q15, `PLAN_SPEC.md` §0). Since 2026-12-12 a session can be skipped and more than one can be done on a date (`DECISIONS.md` Q16–Q17), which replaces "never double up" below. Since 2026-12-15 Day 7 is a second Push balance day and hand training runs every day outside the week (`DECISIONS.md` H01–H04). Everything else in this brief still applies.
+> Since 2026-11-24 the app is made mainly for the PC, with the phone layout kept (`DECISIONS.md` P12). Since 2026-12-05 the plan is one-arm handstand and planche focused: four push days and three abs days a week, no pull, no bar (`DECISIONS.md` Q01–Q15, `PLAN_SPEC.md` §0). Since 2026-12-12 a session can be skipped and more than one can be done on a date (`DECISIONS.md` Q16–Q17), which replaces "never double up" below. Since 2026-12-15 Day 7 is a second Push balance day and hand training runs every day outside the week, 3 to 5 short rounds since 2026-12-16 (`DECISIONS.md` H01–H08). Everything else in this brief still applies.
 
 You are building a small, personal web app that runs my calisthenics plan on my iPhone. I add it to the home screen from Safari and use it as a standalone app. It is NOT a general-purpose fitness app. It has one user (me), one plan (mine), no accounts, no backend, no analytics.
 

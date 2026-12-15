@@ -13,9 +13,9 @@ The PDF was the source of truth for training content until 2026-11-24, when you 
 
 ---
 
-## 0. Current plan: one-arm handstand and planche (plan 4, since 2026-12-15) [Q01–Q15] [H01–H04]
+## 0. Current plan: one-arm handstand and planche (plan 4, since 2026-12-15) [Q01–Q15] [H01–H08]
 
-Since 2026-12-15 Day 7 is a second Push balance day instead of Push conditioning [H01], and hand training runs every day on top of the week (§0.6) [H02]. Skipping a session and training more than one session a day: §3.4, Q16–Q17. Pausing, going back one exercise and starting a session over: DECISIONS R01–R03.
+Since 2026-12-15 Day 7 is a second Push balance day instead of Push conditioning [H01], and hand training runs every day on top of the week, 3 to 5 short rounds since 2026-12-16 (§0.6) [H02] [H05]. Skipping a session and training more than one session a day: §3.4, Q16–Q17. Pausing, going back one exercise and starting a session over: DECISIONS R01–R03.
 
 Four push days with their own focus (strength, balance, planche, balance again) alternate with three abs days. This section is the plan the app runs. The push-only plan it replaced is kept in Appendix A: sessions logged before 2026-12-05 replay through it [Q12]. The sections after this one are the original PDF extraction: their rules still apply to every line that is still here (handstand, planche, 90°, archer, HSPU, dips, pseudo planche, L-sit, deloads, tests, recovery), and where they conflict with this section, this section wins. Sections marked **(v1)** are replaced.
 
@@ -30,9 +30,9 @@ Four push days with their own focus (strength, balance, planche, balance again) 
 | 5 | Push planche (holds and presses) | Hard | Full planche, adv tuck or half-straddle, one-leg (until the switch), tuck planche push-ups, pseudo planche push-ups, leans | ~60 min |
 | 6 | Abs C (burnout) | Abs | Dragon flag, weighted V-up, windshield wiper, weighted Russian twist (45 s rests), hollow hold | ~28 min |
 | 7 | Push balance (one-arm handstand) | Skill | The Day 3 session again, one session further on; chest-to-wall holds when the last max ended at the shoulders | ~73 min |
-| every day | Hand training, on top | n/a | Knuckle and fingertip push-ups, alternating, every set to max (§0.6) | ~4 to 8 min |
+| every day | Hand training, on top (GTG) | n/a | 3 to 5 rounds: one clean max set of knuckle and of fingertip push-ups each (§0.6) | ~2 min a round |
 
-No fixed rest day [Q02]: rest when you need to and the plan waits. Weekly exposures: handstand 3 (Days 1, 3, 7), one-arm work 2 (Days 3, 7), straight-arm planche 1 (Day 5), HSPU 1 (Day 1, plus GTG if on), abs 3 days with each main exercise twice, hand training 7 [H01] [H02]. Everything is done at home with no bar [Q15]: dips between two chairs or on a counter corner, leg raises and wipers lying on the floor. Push days warm up with §4 (10 min, pike shrugs in place of scapular pulls); abs days with the abs warm-up [P08] (easy lying leg raises in place of the dead hang).
+No fixed rest day [Q02]: rest when you need to and the plan waits. Weekly exposures: handstand 3 (Days 1, 3, 7), one-arm work 2 (Days 3, 7), straight-arm planche 1 (Day 5), HSPU 1 (Day 1, plus GTG if on), abs 3 days with each main exercise twice, hand training every day, 3 to 5 rounds [H01] [H05]. Everything is done at home with no bar [Q15]: dips between two chairs or on a counter corner, leg raises and wipers lying on the floor. Push days warm up with §4 (10 min, pike shrugs in place of scapular pulls); abs days with the abs warm-up [P08] (easy lying leg raises in place of the dead hang).
 
 ### 0.2 Sessions, week 1
 
@@ -125,17 +125,17 @@ Unchanged from earlier: H1 (handstand), N1 to N3 (90°), S1 to S3 (HSPU), A1 (ar
 - GTG: optional, wall HSPU only, on Day 4 only, never in deload or test weeks [Q14].
 - Sessions record the plan they were done under. Sessions before 2026-12-05 replay through Appendix A's week; rest days that came before then stay rest days [Q12]. Sessions from 2026-12-05 to 2026-12-14 are plan 3 and replay through its week (Day 7 = Push conditioning) [H01].
 
-### 0.6 Hand training, every day [H02–H04]
+### 0.6 Hand training, grease-the-groove, every day [H02] [H05–H08]
 
-Fingers and knuckles. Its own short session, shown on Today every day (rest days and skipped days too), usually done in the morning. It never replaces, blocks or counts as the day's session, and it doesn't touch the streak or any other line.
+Fingers and knuckles, 3 to 5 short rounds a day (3 is the goal, 5 the most), on top of the week. Shown on Today every day (rest days and skipped days too). It never replaces, blocks or counts as the day's session, and it doesn't touch the streak or any other line.
 
-- **Exercises:** knuckle push-up and fingertip push-up, both starting on the knees. They alternate set by set: knuckles 1, fingers 1, knuckles 2, fingers 2 (then 3 and 3).
-- **Sets:** every set to max, clean reps only. After each set the app asks how many (prefilled with last time's number for that set) and logs it.
-- **Rest:** worked out from the set just done: 30 s + 4 s per rep, at least 40 s, at most 75 s, then timed [H03].
-- **Progression, per exercise** [H04], from the logged reps. "Every set" means the lowest set of a session with all its sets done; "in a row" means consecutive hand sessions.
+- **Today:** a row of 5 boxes, the first 3 marked "goal", the last 2 "extra". Tapping the next empty box starts a round; the box is ticked, with the time, once the round is logged [H08].
+- **One round** [H05]: one set of knuckle push-ups to a clean max, a timed rest, one set of fingertip push-ups to a clean max, on the knees to start. A clean max stops at the first rep that slows down or hurts. After each set the app asks how many (prefilled with the last round's number) and logs it. About 2 minutes.
+- **Rest between the two sets:** 30 s + 4 s per rep just done, at least 40 s, at most 75 s [H03].
+- **Between rounds:** at least 2 h. Today shows when the next round is due; starting sooner, or after a round stopped for pain, needs a second tap [H07].
+- **Progression, per exercise, judged per day** [H06]: only the day's first 3 rounds count. On the knees, each of them 15+ on 2 judged days in a row: full push-ups from the next day. On full push-ups the reps keep climbing; a best round under 2 reps on 2 judged days in a row goes back to the knees. A day with fewer than 3 rounds counts neither way and doesn't break the run; rounds 4 and 5 are logged and counted in Statistics but never judged. Levels change only between days, so every round of a day runs at the same level.
 
-| Now | Next step when every set reaches | Next |
-|---|---|---|
+---|---|---|
 | On knees, 2 sets | 8+ on 2 sessions in a row | On knees, 3 sets |
 | On knees, 3 sets | 12+ on 2 sessions in a row | Full push-ups, 2 sets |
 | Full, 2 sets | 5+ on 2 sessions in a row | Full, 3 sets |

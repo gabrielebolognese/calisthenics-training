@@ -4,6 +4,7 @@ import { removeSkip, saveCheckin, saveGtg } from '../db/repo';
 import { cloud, useCloud } from '../cloud';
 import { backupFileName, exportJson, shareFile } from '../db/exportImport';
 import { localDate } from '../engine/dates';
+import { HAND_GAP_MS, HAND_GOAL, HAND_LINES, HAND_MAX_ROUNDS, handName } from '../engine/hands';
 import { describeTarget } from '../engine/describe';
 import type { Gtg } from '../engine/index';
 import { latestTest, week0Points } from '../engine/results';
@@ -655,52 +656,106 @@ function CycleDone({ ctx }: { ctx: AppCtx }) {
   );
 }
 
+/** "08:40", 24 h: fits inside a round box. */
+const clockTime = (ms: number) => {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
 /**
- * Hand training [H02]: every day, rest days too, next to the day's session and never instead of it.
- * Before: what today holds and START. After: today's reps.
+ * Hand training as grease-the-groove [H05–H08]: 5 boxes, the first 3 the goal. Tapping the next empty
+ * box starts a round; it is ticked once the round is logged. Every day, rest days too, next to the
+ * day's session and never instead of it. Too soon after the last round (2 h) or after a pain stop,
+ * the box asks for a second tap.
  */
 function HandCard({ ctx, onStart }: { ctx: AppCtx; onStart: () => void }) {
   const h = ctx.today.hands;
-  const done = h.done.at(-1);
-  const reps = (line: string) =>
-    done?.lines
-      .find((l) => l.line === line)
-      ?.sets.map((x) => x.reps ?? 0)
-      .join(', ') || '–';
+  const n = h.rounds.length;
+  const [ask, setAsk] = useState(false);
+  const all = n >= HAND_MAX_ROUNDS;
+  const early = h.nextAt !== null && ctx.now < h.nextAt;
+  const warn = early || h.painToday;
+  const tap = () => {
+    if (all) return;
+    if (warn && !ask) return setAsk(true);
+    setAsk(false);
+    onStart();
+  };
+  const reps = (s: (typeof h.rounds)[number], line: string) => {
+    const r = s.lines.find((l) => l.line === line);
+    return r?.sets.length ? Math.max(...r.sets.map((x) => x.reps ?? 0)) : '–';
+  };
+  const status = all
+    ? 'All 5 rounds done. Rest the hands until tomorrow.'
+    : n === 0
+      ? `Tap the first box to start round 1. Goal: ${HAND_GOAL} rounds, up to ${HAND_MAX_ROUNDS}.`
+      : n < HAND_GOAL
+        ? `${HAND_GOAL - n} more to reach today's goal.`
+        : `Goal reached. Up to ${HAND_MAX_ROUNDS - n} extra ${HAND_MAX_ROUNDS - n === 1 ? 'round' : 'rounds'} if the hands feel fresh.`;
+  const changes = HAND_LINES.filter((id) => h.tomorrow[id].knees !== h.state[id].knees);
+
   return (
     <section className="section">
       <div className="section-head">
         <h2>Hand training</h2>
-        <span className="small muted">{done ? 'Done today' : `~${h.minutes} min · every day`}</span>
+        <span className="small muted">
+          GTG · {n} of {HAND_GOAL} today
+        </span>
       </div>
       <div className="card stack">
+        <div className="hand-boxes" role="group" aria-label="Hand training rounds today">
+          {Array.from({ length: HAND_MAX_ROUNDS }, (_, i) => {
+            const r = h.rounds[i];
+            const next = i === n;
+            return (
+              <button
+                key={i}
+                className={`hand-box ${i < HAND_GOAL ? 'is-goal' : 'is-extra'} ${r ? 'is-done' : ''} ${next ? 'is-next' : ''} ${next && warn ? 'is-wait' : ''}`}
+                disabled={!next}
+                onClick={tap}
+                aria-label={r ? `Round ${i + 1} done` : next ? `Start round ${i + 1}` : `Round ${i + 1}`}
+              >
+                <span className="hand-box-mark">
+                  {r ? <Icon name="check" size={22} strokeWidth={3} /> : next ? <Icon name={warn ? 'clock' : 'play'} size={18} /> : i + 1}
+                </span>
+                <span className="hand-box-sub">{r ? clockTime(r.finishedAt) : i < HAND_GOAL ? 'goal' : 'extra'}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="small">
+          {status}
+          {!all && early && ` Next round from ${clockTime(h.nextAt!)} (${HAND_GAP_MS / 3_600_000} h apart).`}
+        </div>
+        {ask && (
+          <div className="note small">
+            {h.painToday
+              ? 'A round today was stopped for pain: better to rest the hands until tomorrow.'
+              : `Only ${Math.max(1, Math.round((ctx.now - (h.nextAt! - HAND_GAP_MS)) / 60_000))} min since the last round: fingers and knuckles need about ${HAND_GAP_MS / 3_600_000} h.`}{' '}
+            Tap the box again to start anyway.
+          </div>
+        )}
         <ul className="hand-lines">
           {h.prescription.lines.map((l) => (
             <li key={l.line}>
               <div className="row spread">
                 <strong>{l.name}</strong>
-                <span className="num small">{done ? `Today: ${reps(l.line)}` : `${l.amrapSets} sets to max`}</span>
+                <span className="num small">
+                  {n ? `Today: ${h.rounds.map((s) => reps(s, l.line)).join(', ')}` : '1 set to max'}
+                </span>
               </div>
-              <div className="small muted">
-                {done ? `Next: ${l.amrapSets} sets to max. ` : l.reps ? `Last time: ${l.reps.join(', ')}. ` : 'First time: find your max. '}
-                {l.note}.
-              </div>
+              <div className="small muted">{l.note}.</div>
             </li>
           ))}
         </ul>
-        {done ? (
-          <div className="row" style={{ gap: 8 }}>
-            <Icon name="check" size={18} strokeWidth={2.6} />
-            <span className="small">Done for today. See you tomorrow morning.</span>
+        {changes.length > 0 && (
+          <div className="note small">
+            From tomorrow: {changes.map((id) => handName(id, h.tomorrow[id])).join(' and ')}.
           </div>
-        ) : (
-          <button className="btn btn-primary btn-block" onClick={onStart}>
-            Start hand training
-          </button>
         )}
         <div className="small muted">
-          Knuckles and fingers alternate. After every set the app asks how many you did and times the rest. It doesn't replace or
-          count as the day's session.
+          One round (~{h.minutes} min): knuckles to a clean max, a timed rest, fingers to a clean max. The app asks the reps after
+          each set. It doesn't replace or count as the day's session.
         </div>
       </div>
     </section>

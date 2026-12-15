@@ -1,5 +1,5 @@
 import { formatDuration, formatInt, formatSeconds, type AppCtx } from '../app/context';
-import { HANDS_KEY } from '../engine/hands';
+import { HAND_GAP_MS, HAND_GOAL, HAND_MAX_ROUNDS, HANDS_KEY } from '../engine/hands';
 import { lineLabel } from '../plan/legacy';
 import { sessionStats } from '../engine/stats';
 import { Icon } from '../ui/Icon';
@@ -11,6 +11,17 @@ const STATUS = {
   done: '✓ Done',
   skipped: '– Not done',
 } as const;
+
+/** "Round 2 of 3 done. Next round from 11:20." */
+function handsDone(ctx: AppCtx): string {
+  const h = ctx.today.hands;
+  const n = h.rounds.length;
+  const d = h.nextAt !== null ? new Date(h.nextAt) : null;
+  const time = d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '';
+  if (n >= HAND_MAX_ROUNDS) return `All ${HAND_MAX_ROUNDS} rounds done today.`;
+  const done = n <= HAND_GOAL ? `Round ${n} of ${HAND_GOAL} done.` : `Extra round ${n} done.`;
+  return `${done} Next round from ${time} (${HAND_GAP_MS / 3_600_000} h apart).`;
+}
 
 /** After a session: what it added up to, what progressed and what repeats next time (brief §7 Finish). */
 export function Summary({ ctx, id, onClose }: { ctx: AppCtx; id: string; onClose: () => void }) {
@@ -62,9 +73,7 @@ export function Summary({ ctx, id, onClose }: { ctx: AppCtx; id: string; onClose
                       {lineLabel(p.line)}
                       {r?.knees ? ', on knees' : ''}: {r?.sets.length ? r.sets.map((x) => x.reps ?? 0).join(', ') : 'not done'}
                     </span>
-                    <span className="small muted">
-                      Next: {p.name}, {p.amrapSets} sets to max. {p.note}.
-                    </span>
+                    <span className="small muted">{p.note}.</span>
                   </span>
                 </div>
               </li>
@@ -72,7 +81,7 @@ export function Summary({ ctx, id, onClose }: { ctx: AppCtx; id: string; onClose
           })}
           <li>
             <p className="small muted" style={{ margin: '8px 0' }}>
-              Hand training is on top of the plan: today's session is still there.
+              {handsDone(ctx)} Hand training is on top of the plan: today's session is still there.
             </p>
           </li>
         </ul>
