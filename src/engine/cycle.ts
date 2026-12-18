@@ -3,7 +3,7 @@
 // but it can be started the same day [Q17], and "Skip this session" passes a day at once [Q16].
 // A logged day follows the plan it was done under; everything else follows the current plan [Q12].
 import { CYCLE_WEEKS, DAYS_PER_WEEK, isTestWeek, type WeekKind } from '../plan/blocks';
-import { CURRENT_PLAN, dayKindFor, PLAN3_FROM, planOf, type PlanVersion } from '../plan/plans';
+import { CURRENT_PLAN, dayKindFor, PLAN3_FROM, planOf, planOn, type PlanVersion } from '../plan/plans';
 import { addDays, maxDate, minDate, type LocalDate } from './dates';
 import { HANDS_KEY } from './hands';
 import type { EngineEvent, EngineInput, Position, TimelineDay } from './types';
@@ -92,7 +92,9 @@ export function walk(input: Pick<EngineInput, 'baselines' | 'sessions' | 'events
     const s = sessions.get(key);
     // A rest day of the push-only plan that came and went before plan 3 stays a rest day [Q12].
     const oldRest = !s && avail < PLAN3_FROM && today > avail && dayKindFor(2, weekKind, pos.day) === 'off';
-    const plan: PlanVersion = s ? planOf(s) : oldRest ? 2 : CURRENT_PLAN;
+    // A skipped day keeps the plan in force when it was skipped, like a logged session [K03].
+    const skip = s ? undefined : skips.find((e) => !used.has(e) && e.key === key);
+    const plan: PlanVersion = s ? planOf(s) : skip ? planOn(skip.date) : oldRest ? 2 : CURRENT_PLAN;
     const day: TimelineDay = { key, pos, kind: dayKindFor(plan, weekKind, pos.day), weekKind, weekSeq, plan };
     const statusNow = (): WalkResult => ({
       done,
@@ -114,7 +116,6 @@ export function walk(input: Pick<EngineInput, 'baselines' | 'sessions' | 'events
 
     // Skipped [Q16]: passed without a session and without taking up the date, so the next day is
     // up at once. Trained without the app counts on the date the day was due (for the streak).
-    const skip = skips.find((e) => !used.has(e) && e.key === key);
     if (skip) {
       used.add(skip);
       done.push({ ...day, date: skip.trained ? minDate(avail, skip.date) : skip.date, skip: { trained: skip.trained, at: skip.at } });

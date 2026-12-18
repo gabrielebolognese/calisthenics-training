@@ -1,21 +1,27 @@
-// The current plan (plan 4, since 2026-12-15): one-arm handstand and planche focused [Q01–Q15].
-// Four push days (strength, balance, planche, balance again) alternate with three abs days [H01].
-// No bar, home only [Q15]. Hand training runs every day on top, outside the week (engine/hands.ts) [H02].
-// Plan 3 (Day 7 = Push conditioning) is frozen in sessionsV3.ts. PLAN_SPEC §0. Rest in seconds.
-import { ABS_RIR } from './abs';
+// The current plan (plan 5, since 2026-12-18): one-arm handstand and planche focused [Q01–Q15] [K01–K03].
+// No abs and no Push strength: Push planche and Push balance alternate on Days 1, 3, 5, 7 and the old
+// abs days (2, 4, 6) are rest days. No bar, home only [Q15]. Hand training runs every day on top,
+// outside the week (engine/hands.ts) [H02]. Plans 3 and 4 are frozen in sessionsV3.ts and sessionsV4.ts.
+// PLAN_SPEC §0. Rest in seconds.
 import type { DayKind, WeekKind } from './blocks';
-import { hspuForBlock, plancheSwitched as switched, TEST_REST, type DayTemplate, type PlanDef, type Slot, type TestDay, type TestDayKind } from './slots';
-import type { LineId } from './types';
+import { plancheSwitched as switched, TEST_REST, type DayTemplate, type PlanDef, type Slot, type TestDay, type TestDayKind } from './slots';
 
 export { LEVEL_LABEL, type DayLevel, type DayTemplate, type Facts, type Slot, type SlotCtx } from './slots';
 
-const abs = (line: LineId, rest = 60, rir = ABS_RIR): Slot => ({ line, rest, rir, keepInDeload: true });
-// Dragon flags stop one rep short: a failed rep there loads the lower back [P04].
-const dragon = abs('dragonFlag', 90, '1');
-// Every abs day ends with a hollow hold, so the last thing is a burn [Q09].
-const FINISHER: Slot = { line: 'hollowHold', rest: 45, keepInDeload: true };
+/** Push planche, on Days 1 and 5: full planche fresh, the ladder down, presses, leans [Q06]. */
+const PLANCHE: Slot[] = [
+  { line: 'plancheFull', rest: 180, planche: true },
+  { line: 'plancheAdvTuck', rest: 120, planche: true, when: (c) => !switched(c) },
+  { line: 'plancheHalfStraddle', rest: 120, planche: true, when: switched },
+  { line: 'plancheBandStraddle', rest: 120, planche: true, when: (c) => switched(c) && c.settings.bands },
+  // One-leg holds lead to the switch [D27]; after it, half-straddle and the band take their place.
+  { line: 'plancheOneLeg', rest: 120, planche: true, when: (c) => !switched(c) },
+  { line: 'tuckPlanchePushup', rest: 120, rir: '1–2' },
+  { line: 'pseudoPlanche', rest: 90, rir: '2' },
+  { line: 'plancheLean', rest: 90, planche: true },
+];
 
-/** Push balance, on Day 3 and again on Day 7 [Q04] [H01]. */
+/** Push balance, on Days 3 and 7 [Q04] [H01]. */
 const BALANCE: Slot[] = [
   { line: 'oahsSwing', rest: 90 },
   { line: 'oahsTries', rest: 75, restAfter: 120 },
@@ -25,79 +31,26 @@ const BALANCE: Slot[] = [
   { line: 'handstandLong', rest: 120 },
 ];
 
+const planche = (day: number): DayTemplate => ({
+  day,
+  name: 'Push planche',
+  short: 'Planche',
+  focus: 'holds and presses',
+  level: 'hard',
+  minutes: '~60 min',
+  slots: PLANCHE,
+});
+
+const rest = (day: number): DayTemplate => ({ day, name: 'Rest', short: 'Rest', focus: 'rest', level: 'rest', minutes: '0 min', slots: [] });
+
 export const DAYS: Record<number, DayTemplate> = {
-  1: {
-    day: 1,
-    name: 'Push strength',
-    short: 'Strength',
-    focus: 'dynamic',
-    level: 'hard',
-    minutes: '~70 min',
-    slots: [
-      { line: 'handstand', rest: 90, sets: 3 },
-      { line: 'pushup90', rest: 0, restAfter: 120 },
-      { line: hspuForBlock, rest: 120, rir: '2' },
-      { line: 'archer', rest: 180, rir: '1–3' },
-      { line: 'archerAssisted', rest: 180, when: (c) => c.settings.archerAssistedSet },
-      { line: 'hold90', rest: 120 },
-      { line: 'negative90', rest: 120 },
-      { line: 'dips', rest: 90, rir: '2' },
-    ],
-  },
-  2: {
-    day: 2,
-    name: 'Abs A',
-    focus: 'heavy',
-    level: 'abs',
-    minutes: '~35 min',
-    slots: [dragon, abs('weightedSitup', 75), abs('russianTwist'), abs('legRaise'), FINISHER],
-  },
-  3: {
-    day: 3,
-    name: 'Push balance',
-    short: 'Balance',
-    focus: 'one-arm handstand',
-    level: 'skill',
-    minutes: '~75 min',
-    slots: BALANCE,
-  },
-  4: {
-    day: 4,
-    name: 'Abs B',
-    focus: 'lower abs',
-    level: 'abs',
-    minutes: '~30 min',
-    slots: [abs('legRaise'), abs('windshieldWiper'), abs('weightedVup'), abs('weightedSitup', 75), FINISHER],
-  },
-  5: {
-    day: 5,
-    name: 'Push planche',
-    short: 'Planche',
-    focus: 'holds and presses',
-    level: 'hard',
-    minutes: '~60 min',
-    slots: [
-      { line: 'plancheFull', rest: 180, planche: true },
-      { line: 'plancheAdvTuck', rest: 120, planche: true, when: (c) => !switched(c) },
-      { line: 'plancheHalfStraddle', rest: 120, planche: true, when: switched },
-      { line: 'plancheBandStraddle', rest: 120, planche: true, when: (c) => switched(c) && c.settings.bands },
-      // One-leg holds lead to the switch [D27]; after it, half-straddle and the band take their place.
-      { line: 'plancheOneLeg', rest: 120, planche: true, when: (c) => !switched(c) },
-      { line: 'tuckPlanchePushup', rest: 120, rir: '1–2' },
-      { line: 'pseudoPlanche', rest: 90, rir: '2' },
-      { line: 'plancheLean', rest: 90, planche: true },
-    ],
-  },
-  6: {
-    day: 6,
-    name: 'Abs C',
-    focus: 'burnout',
-    level: 'abs',
-    minutes: '~30 min',
-    slots: [dragon, abs('weightedVup', 45), abs('windshieldWiper', 45), abs('russianTwist', 45), FINISHER],
-  },
-  // Push balance again in place of Push conditioning [H01]. Chest-to-wall holds moved here with it:
-  // they still follow a handstand max that ended at the shoulders [D31].
+  1: planche(1),
+  2: rest(2),
+  3: { day: 3, name: 'Push balance', short: 'Balance', focus: 'one-arm handstand', level: 'skill', minutes: '~75 min', slots: BALANCE },
+  4: rest(4),
+  5: planche(5),
+  6: rest(6),
+  // Chest-to-wall holds stay on Day 7: they follow a handstand max that ended at the shoulders [D31].
   7: {
     day: 7,
     name: 'Push balance',
@@ -109,17 +62,8 @@ export const DAYS: Record<number, DayTemplate> = {
   },
 };
 
-export const TEST_DAYS: Record<TestDayKind, TestDay> = {
-  testPush: {
-    name: 'Test day: strength',
-    slots: [
-      { line: 'testHandstand', rest: TEST_REST, askEndedBy: true },
-      { line: 'test90', rest: TEST_REST },
-      { line: 'testArcherL', rest: TEST_REST },
-      { line: 'testArcherR', rest: TEST_REST },
-      { line: 'testHspu', rest: TEST_REST },
-    ],
-  },
+/** No strength test any more: it tested Push strength's lines [K02]. Balance and planche as before. */
+export const TEST_DAYS: Partial<Record<TestDayKind, TestDay>> = {
   testBalance: {
     name: 'Test day: balance',
     slots: [
@@ -140,17 +84,20 @@ export const TEST_DAYS: Record<TestDayKind, TestDay> = {
   },
 };
 
-/** Abs days: no push work, so the push days around them recover [Q02]. */
-export const ABS_DAYS = [2, 4, 6];
+/** The old abs days are rest days [K01]. */
+export const REST_DAYS = [2, 4, 6];
 
-/** Abs days run as normal in every week [P07]; the push days deload or test in week 8, 16 and 24 [Q11]. */
+/**
+ * Rest days stay rest in every week. Weeks 8, 16, 24: Day 3 tests balance and Day 5 tests planche
+ * (both after a rest day, as before); Days 1 and 7 deload. An inserted deload week deloads all four [K02].
+ */
 function dayKindFor(weekKind: WeekKind, day: number): DayKind {
-  if (weekKind === 'loading' || ABS_DAYS.includes(day)) return 'training';
+  if (REST_DAYS.includes(day)) return 'off';
+  if (weekKind === 'loading') return 'training';
   if (weekKind === 'insertedDeload') return 'deload';
-  if (day === 1) return 'testPush';
   if (day === 3) return 'testBalance';
   if (day === 5) return 'testPlanche';
   return 'deload';
 }
 
-export const PLAN_V4: PlanDef = { version: 4, days: DAYS, tests: TEST_DAYS, dayKindFor, rirOverrides: { hspuB1: '2–3' } };
+export const PLAN_V5: PlanDef = { version: 5, days: DAYS, tests: TEST_DAYS, dayKindFor, rirOverrides: {} };

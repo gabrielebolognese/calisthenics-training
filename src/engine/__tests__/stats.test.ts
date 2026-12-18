@@ -36,9 +36,11 @@ describe('streak [A06]', () => {
     trainOn(input, addDays(end, 1));
     const t = todayAt(input, addDays(end, 1));
     expect(streak(t)).toEqual({ current: 1, best: 7, today: true });
-    // Without training today the streak is still alive until the date ends.
-    expect(streak(todayAt(input, addDays(end, 2))).current).toBe(1);
-    expect(streak(todayAt(input, addDays(end, 3))).current).toBe(0);
+    // Day 2 is a rest day: it counts as soon as it starts [A06] [K01].
+    expect(streak(todayAt(input, addDays(end, 2))).current).toBe(2);
+    // Without training Day 3 the streak is still alive until the date ends.
+    expect(streak(todayAt(input, addDays(end, 3))).current).toBe(2);
+    expect(streak(todayAt(input, addDays(end, 4))).current).toBe(0);
   });
 
   it('extra practice never counts', () => {

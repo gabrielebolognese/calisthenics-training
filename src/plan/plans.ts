@@ -3,14 +3,15 @@
 // progressing where they continue.
 import type { LocalDate } from '../engine/dates';
 import type { DayKind, WeekKind } from './blocks';
-import { PLAN_V4 } from './sessions';
+import { PLAN_V5 } from './sessions';
 import { PLAN_V2 } from './sessionsV2';
 import { PLAN_V3 } from './sessionsV3';
+import { PLAN_V4 } from './sessionsV4';
 import type { DayTemplate, PlanDef, PlanVersion } from './slots';
 
 export type { PlanVersion } from './slots';
 
-export const CURRENT_PLAN: PlanVersion = 4;
+export const CURRENT_PLAN: PlanVersion = 5;
 
 /**
  * The first day of plan 3. A day that came due before it, had no session and was an off day
@@ -24,16 +25,26 @@ export const PLAN3_FROM: LocalDate = '2026-12-05';
  */
 export const PLAN4_FROM: LocalDate = '2026-12-15';
 
-export const PLANS: Record<PlanVersion, PlanDef> = { 2: PLAN_V2, 3: PLAN_V3, 4: PLAN_V4 };
+/** The first day of plan 5: no abs, no Push strength, planche and balance alternating [K01]. */
+export const PLAN5_FROM: LocalDate = '2026-12-18';
 
-/** Sessions store their plan since 2026-12-05 (3, then 4); older ones (push-only plan, plan v1) have no field. */
-export const planOf = (s: { plan?: number }): PlanVersion => (s.plan === undefined || s.plan < 3 ? 2 : s.plan >= 4 ? 4 : 3);
+export const PLANS: Record<PlanVersion, PlanDef> = { 2: PLAN_V2, 3: PLAN_V3, 4: PLAN_V4, 5: PLAN_V5 };
 
-/**
- * A done day that looks different from today's week (shown as "Old plan"). Plans 3 and 4 share
- * Days 1 to 6; only Day 7 changed [H01].
- */
-export const isOldDay = (plan: PlanVersion, day: number): boolean => plan !== CURRENT_PLAN && !(plan === 3 && day !== 7);
+/** Sessions store their plan since 2026-12-05 (3, 4, then 5); older ones (push-only plan, plan v1) have no field. */
+export const planOf = (s: { plan?: number }): PlanVersion =>
+  s.plan === undefined || s.plan < 3 ? 2 : s.plan >= 5 ? 5 : s.plan >= 4 ? 4 : 3;
+
+/** The plan in force on a date, for days passed without a session (a skip) [K03]. */
+export const planOn = (date: LocalDate): PlanVersion =>
+  date >= PLAN5_FROM ? CURRENT_PLAN : date >= PLAN4_FROM ? 4 : date >= PLAN3_FROM ? 3 : 2;
+
+/** A done day that looks different from today's week (shown as "Old plan"): another session than today's on that day. */
+export function isOldDay(plan: PlanVersion, day: number): boolean {
+  if (plan === CURRENT_PLAN) return false;
+  const a = PLANS[plan].days[day]!;
+  const b = PLANS[CURRENT_PLAN].days[day]!;
+  return a.name !== b.name || a.focus !== b.focus;
+}
 
 export const planDay = (plan: PlanVersion, day: number): DayTemplate => PLANS[plan].days[day]!;
 

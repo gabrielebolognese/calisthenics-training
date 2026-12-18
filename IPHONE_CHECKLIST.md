@@ -93,6 +93,11 @@ Optional safety check: after a reinstall, paste the token and tap Find my backup
 - [ ] Tap the first GTG box: the set runs in the player; the box is ticked with the time.
 - [ ] Close and reopen the app: it opens on the tab you used last.
 
+## Planche and balance with rest days (K01–K03)
+
+- [ ] The week strip reads Planche, Rest, Balance, Rest, Planche, Rest, Balance; done abs or strength days keep their old names.
+- [ ] On a rest day Today says "Rest day"; "Train today instead" (tap twice) brings up the next push session at once.
+
 ## Updates
 
 - [ ] After I push a change: open the app, wait a few seconds, close and reopen it. The new version loads. It never reloads in the middle of a session.

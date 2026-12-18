@@ -87,14 +87,21 @@ export function Today({
           </div>
         }
         title="Done for today"
-        foot={`Next: ${tomorrow}. It's up tomorrow, or now if you want another session today.`}
+        foot={
+          cur.kind === 'off'
+            ? `Next: ${tomorrow}. Tomorrow you rest.`
+            : `Next: ${tomorrow}. It's up tomorrow, or now if you want another session today.`
+        }
       >
-        <div className="stack" style={{ marginTop: 16 }}>
-          <button className="btn btn-block" onClick={() => setEarly(true)}>
-            Do the next session now
-          </button>
-          <SkipRow ctx={ctx} onSkip={() => setSkipAsk(true)} />
-        </div>
+        {/* A rest day comes next: nothing to start now; it can be skipped tomorrow [K01]. */}
+        {cur.kind !== 'off' && (
+          <div className="stack" style={{ marginTop: 16 }}>
+            <button className="btn btn-block" onClick={() => setEarly(true)}>
+              Do the next session now
+            </button>
+            <SkipRow ctx={ctx} onSkip={() => setSkipAsk(true)} />
+          </div>
+        )}
       </Hero>
     );
   } else if (cur.kind === 'off') {
@@ -109,11 +116,12 @@ export function Today({
         title="Rest day"
         foot={cur.pos.day === 3 ? 'Off or tricking. Max-effort tricking fits best today or on Day 7.' : 'Full rest. It still counts for your streak.'}
       >
-        {cur.pos.day === 3 && (
+        {cur.pos.day === 3 && cur.plan === 2 && (
           <button className="btn btn-block" style={{ marginTop: 16 }} onClick={onExtra}>
             Optional: 5 min easy handstand practice
           </button>
         )}
+        <SkipRest ctx={ctx} />
       </Hero>
     );
   } else {
@@ -257,7 +265,9 @@ function WeekCard({ d }: { d: WeekDayPreview }) {
         </ul>
       ) : (
         <p className="small muted week-rest">
-          {d.skip === 'trained'
+          {d.skip && d.kind === 'off'
+            ? 'Rest day skipped'
+            : d.skip === 'trained'
             ? 'Trained without the app'
             : d.skip
               ? 'Skipped: numbers unchanged'
@@ -763,6 +773,29 @@ function HandCard({ ctx, onStart }: { ctx: AppCtx; onStart: () => void }) {
 }
 
 /** "Skip this session", and Undo right after a skip made today [Q16]. */
+/**
+ * A rest day [K01]: it passes by itself when the date ends. "Train today instead" passes it now, kept
+ * like a rest day for the streak, so the next push session is up at once. Undo is on the next hero.
+ */
+function SkipRest({ ctx }: { ctx: AppCtx }) {
+  const cur = ctx.today.walk.current;
+  const [ask, setAsk] = useState(false);
+  return (
+    <div className="skip-row">
+      <button
+        className="btn btn-ghost btn-small"
+        onClick={async () => {
+          if (!ask) return setAsk(true);
+          await ctx.addEvent({ type: 'skipDay', at: ctx.now, key: cur.key, date: ctx.today.date, trained: true });
+          void cloud.auto();
+        }}
+      >
+        {ask ? 'Tap again: skip the rest day and train' : 'Train today instead'}
+      </button>
+    </div>
+  );
+}
+
 function SkipRow({ ctx, onSkip }: { ctx: AppCtx; onSkip: () => void }) {
   const last = ctx.today.walk.done.at(-1);
   const undoable = last?.skip && localDate(last.skip.at) === ctx.today.date ? last : null;
@@ -779,7 +812,9 @@ function SkipRow({ ctx, onSkip }: { ctx: AppCtx; onSkip: () => void }) {
       </button>
       {undoable && (
         <div className="small muted">
-          Day {undoable.pos.day} {undoable.skip!.trained ? 'marked as trained without the app' : 'skipped'}.{' '}
+          {undoable.kind === 'off'
+            ? `Rest day (Day ${undoable.pos.day}) skipped.`
+            : `Day ${undoable.pos.day} ${undoable.skip!.trained ? 'marked as trained without the app' : 'skipped'}.`}{' '}
           <button className="link-btn" onClick={() => void undo()}>
             Undo
           </button>

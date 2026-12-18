@@ -1,15 +1,29 @@
-// Week 1 of the one-arm handstand and planche plan (PLAN_SPEC §0, DECISIONS Q01–Q10), with Push balance
-// on Day 7 since plan 4 [H01].
-import { describe, expect, it } from 'vitest';
+// Week 1 of plan 4 (2026-12-15 to 2026-12-17): the one-arm handstand and planche plan (DECISIONS Q01–Q10)
+// with Push balance on Day 7 [H01]. Frozen in sessionsV4.ts; the current plan 5 is in plan5.test.ts.
+import { describe, expect, it, vi } from 'vitest';
 import { PLANS } from '../../plan/plans';
+import { PLAN_V4 } from '../../plan/sessionsV4';
 import { LINES } from '../../plan/progression';
-import { DAYS, TEST_DAYS } from '../../plan/sessions';
 import { ABS_WARMUP, WARMUP } from '../../plan/warmup';
 import { addDays } from '../dates';
 import { describeTarget } from '../describe';
 import { ARM_SWITCH_REST, buildSteps, estimateSeconds, SWITCH_REST } from '../steps';
 import type { Today } from '../index';
 import { makeInput, START, todayAt, trainOn } from './helpers';
+
+const { days: DAYS, tests: TEST_DAYS } = PLAN_V4;
+
+// Pinned to plan 4 [K03]: these tests check the rules of plan 4's week and lines (Push strength, abs),
+// which still replay every plan 4 session in the history. The current week is tested in plan5.test.ts.
+vi.mock('../../plan/plans', async (importOriginal) => {
+  const m = await importOriginal<typeof import('../../plan/plans')>();
+  const old = (plan: 2 | 3 | 4 | 5, day: number) => {
+    const a = m.PLANS[plan].days[day]!;
+    const b = m.PLANS[4].days[day]!;
+    return plan !== 4 && (a.name !== b.name || a.focus !== b.focus);
+  };
+  return { ...m, CURRENT_PLAN: 4, planOn: (d: string) => (d >= m.PLAN4_FROM ? 4 : m.planOn(d)), isOldDay: old };
+});
 
 function weekOne(settings = {}) {
   const input = makeInput({ settings });

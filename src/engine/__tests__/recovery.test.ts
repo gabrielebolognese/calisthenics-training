@@ -1,11 +1,23 @@
 // Deload and test weeks, early deload, long break, performance drop, planche pain, GTG, check-ins, next cycle.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { LINES } from '../../plan/progression';
 import { addDays } from '../dates';
 import { describeTarget } from '../describe';
 import type { Today } from '../index';
 import type { CheckIn, LineResult } from '../types';
 import { failed, makeInput, noon, perfect, simulate, START, todayAt, trainOn, type Policy } from './helpers';
+
+// Pinned to plan 4 [K03]: these tests check the rules of plan 4's week and lines (Push strength, abs),
+// which still replay every plan 4 session in the history. The current week is tested in plan5.test.ts.
+vi.mock('../../plan/plans', async (importOriginal) => {
+  const m = await importOriginal<typeof import('../../plan/plans')>();
+  const old = (plan: 2 | 3 | 4 | 5, day: number) => {
+    const a = m.PLANS[plan].days[day]!;
+    const b = m.PLANS[4].days[day]!;
+    return plan !== 4 && (a.name !== b.name || a.focus !== b.focus);
+  };
+  return { ...m, CURRENT_PLAN: 4, planOn: (d: string) => (d >= m.PLAN4_FROM ? 4 : m.planOn(d)), isOldDay: old };
+});
 
 const lineOf = (t: Today | undefined, id: string) => t?.prescription.lines.find((l) => l.line === id);
 const desc = (t: Today | undefined, id: string) => {

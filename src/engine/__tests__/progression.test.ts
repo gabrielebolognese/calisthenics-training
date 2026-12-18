@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ABS_LINES } from '../../plan/abs';
 import { EXERCISES } from '../../plan/exercises';
 import { LINES } from '../../plan/progression';
@@ -10,6 +10,18 @@ import type { Today } from '../index';
 import { dpNext } from '../rules';
 import type { Effort, LinePrescription, Outcome } from '../types';
 import { DEFAULT_SETTINGS, failed, makeInput, perfect, simulate, START, todayAt, trainOn } from './helpers';
+
+// Pinned to plan 4 [K03]: these tests check the rules of plan 4's week and lines (Push strength, abs),
+// which still replay every plan 4 session in the history. The current week is tested in plan5.test.ts.
+vi.mock('../../plan/plans', async (importOriginal) => {
+  const m = await importOriginal<typeof import('../../plan/plans')>();
+  const old = (plan: 2 | 3 | 4 | 5, day: number) => {
+    const a = m.PLANS[plan].days[day]!;
+    const b = m.PLANS[4].days[day]!;
+    return plan !== 4 && (a.name !== b.name || a.focus !== b.focus);
+  };
+  return { ...m, CURRENT_PLAN: 4, planOn: (d: string) => (d >= m.PLAN4_FROM ? 4 : m.planOn(d)), isOldDay: old };
+});
 
 const at = (days: Map<string, Today>, week: number, day: number, id: LineId) => {
   const t = days.get(`${week}-${day}`);

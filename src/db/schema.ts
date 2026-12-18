@@ -42,9 +42,10 @@ export interface GtgRow {
 /**
  * Also the schemaVersion written into every snapshot [A15]. 3: sessions carry the plan they were
  * done under [Q12]. 4: skipped days are events [Q16]. 5: plan 4 sessions and hand training [H01] [H02]. 6: backups carry
- * the Taekwondo tab's data too [T03]. An older app refuses newer backups instead of misreading them.
+ * the Taekwondo tab's data too [T03]. 7: plan 5 sessions (planche on Day 1) [K01]. An older app refuses
+ * newer backups instead of misreading them (it would replay a plan 5 Day 1 as Push strength).
  */
-export const DB_VERSION = 6;
+export const DB_VERSION = 7;
 
 export class CaliDB extends Dexie {
   kv!: Table<KvRow, string>;
@@ -70,6 +71,7 @@ export class CaliDB extends Dexie {
     this.version(3).stores({});
     this.version(4).stores({});
     this.version(5).stores({});
+    this.version(6).stores({});
     this.version(DB_VERSION).stores({});
   }
 }

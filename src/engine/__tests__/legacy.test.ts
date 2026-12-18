@@ -1,6 +1,6 @@
 // Sessions logged under earlier plans: plan v1 (pull days, flag, old abs) [P10] and the push-only plan
 // (2026-11-24 to 2026-12-04), replayed after the switch to the one-arm handstand and planche plan [Q12].
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { legacyTitle, lineLabel } from '../../plan/legacy';
 import { dayKindFor, isOldDay, PLAN3_FROM, PLAN4_FROM } from '../../plan/plans';
 import { addDays, type LocalDate } from '../dates';
@@ -11,6 +11,18 @@ import { computeStats, streak } from '../stats';
 import type { EngineInput, LineResult, SessionLog, TimelineDay } from '../types';
 import { weekPreview } from '../week';
 import { makeInput, noon, perfect, runDays, START, todayAt, trainOn } from './helpers';
+
+// Pinned to plan 4 [K03]: these tests check the rules of plan 4's week and lines (Push strength, abs),
+// which still replay every plan 4 session in the history. The current week is tested in plan5.test.ts.
+vi.mock('../../plan/plans', async (importOriginal) => {
+  const m = await importOriginal<typeof import('../../plan/plans')>();
+  const old = (plan: 2 | 3 | 4 | 5, day: number) => {
+    const a = m.PLANS[plan].days[day]!;
+    const b = m.PLANS[4].days[day]!;
+    return plan !== 4 && (a.name !== b.name || a.focus !== b.focus);
+  };
+  return { ...m, CURRENT_PLAN: 4, planOn: (d: string) => (d >= m.PLAN4_FROM ? 4 : m.planOn(d)), isOldDay: old };
+});
 
 /** The push-only plan's prescription for a week-1 day, as the old app gave it. */
 function oldPresc(input: EngineInput, day: number) {

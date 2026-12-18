@@ -5,9 +5,10 @@ import type { Settings } from '../engine/types';
 
 /**
  * 2: the push-only plan (and plan v1 before it), 3: the one-arm handstand and planche plan [Q12],
- * 4: the same with Push balance on Day 7 instead of Push conditioning [H01].
+ * 4: the same with Push balance on Day 7 instead of Push conditioning [H01], 5: no abs and no Push
+ * strength, planche and balance alternating with rest days between [K01].
  */
-export type PlanVersion = 2 | 3 | 4;
+export type PlanVersion = 2 | 3 | 4 | 5;
 
 /** Facts derived from line states that decide which slots appear. */
 export interface Facts {

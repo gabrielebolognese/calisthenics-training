@@ -45,7 +45,7 @@ export function Sidebar({
         </span>
         <span>
           <strong>Calisthenics</strong>
-          <span className="small muted">Push and abs</span>
+          <span className="small muted">Planche and balance</span>
         </span>
       </div>
 

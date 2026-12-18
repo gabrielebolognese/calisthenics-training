@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { addDays } from '../engine/dates';
 import { describeTarget } from '../engine/describe';
 import { computeToday } from '../engine/index';
@@ -6,6 +6,18 @@ import type { EngineInput } from '../engine/types';
 import { makeInput, noon, START, trainOn } from '../engine/__tests__/helpers';
 import { sessionMs } from '../engine/stats';
 import { currentLine, reduce, remainingMs, startSession, tick, toSessionLog, type Action, type LiveSession } from './machine';
+
+// Pinned to plan 4 [K03]: these tests check the rules of plan 4's week and lines (Push strength, abs),
+// which still replay every plan 4 session in the history. The current week is tested in plan5.test.ts.
+vi.mock('../plan/plans', async (importOriginal) => {
+  const m = await importOriginal<typeof import('../plan/plans')>();
+  const old = (plan: 2 | 3 | 4 | 5, day: number) => {
+    const a = m.PLANS[plan].days[day]!;
+    const b = m.PLANS[4].days[day]!;
+    return plan !== 4 && (a.name !== b.name || a.focus !== b.focus);
+  };
+  return { ...m, CURRENT_PLAN: 4, planOn: (d: string) => (d >= m.PLAN4_FROM ? 4 : m.planOn(d)), isOldDay: old };
+});
 
 function start(input: EngineInput, date = START, speed = 1): LiveSession {
   const t = computeToday(input, noon(date));
